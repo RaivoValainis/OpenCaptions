@@ -1,6 +1,7 @@
 pub mod audio;
 pub mod backends;
 pub mod downloader;
+pub mod dsp;
 
 use ocap_schema::{Language, WordToken};
 use ocap_timeline::TimeRange;

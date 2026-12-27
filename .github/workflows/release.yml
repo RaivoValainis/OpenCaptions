@@ -16,13 +16,22 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
       - run: cargo build --release -p ocap-cli -p ocap-ffi
+      - name: Build Flutter Windows app
+        working-directory: apps/opencaptions_app
+        run: |
+          flutter pub get
+          flutter build windows --release
       - name: Package Windows artifacts
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item target/release/ocap.exe dist/ocap-windows-x64.exe
-          Copy-Item target/release/ocap_ffi.dll dist/ocap_ffi-windows-x64.dll
+          Copy-Item target/release/ocap_ffi.dll apps/opencaptions_app/build/windows/x64/runner/Release/ocap_ffi.dll
+          Compress-Archive -Path apps/opencaptions_app/build/windows/x64/runner/Release/* -DestinationPath dist/OpenCaptions-windows-x64.zip -Force
       - uses: actions/upload-artifact@v4
         with:
           name: opencaptions-windows
@@ -30,15 +39,30 @@ jobs:
 
   build-linux:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: Install Linux Flutter dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
       - run: cargo build --release -p ocap-cli -p ocap-ffi
-      - run: |
+      - name: Build Flutter Linux app
+        working-directory: apps/opencaptions_app
+        run: |
+          flutter pub get
+          flutter build linux --release
+      - name: Package Linux artifacts
+        run: |
           mkdir -p dist
           cp target/release/ocap dist/ocap-linux-x64
-          cp target/release/libocap_ffi.so dist/libocap_ffi-linux-x64.so
+          cp target/release/libocap_ffi.so apps/opencaptions_app/build/linux/x64/release/bundle/lib/libocap_ffi.so
+          tar -C apps/opencaptions_app/build/linux/x64/release/bundle -czf dist/OpenCaptions-linux-x64.tar.gz .
       - uses: actions/upload-artifact@v4
         with:
           name: opencaptions-linux
@@ -46,36 +70,67 @@ jobs:
 
   build-android:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi
       - uses: Swatinem/rust-cache@v2
-      - name: Install cargo-ndk
-        run: cargo install cargo-ndk --locked
-      - name: Build Android Rust FFI libraries (no CLI/MCP)
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Install cargo-ndk and build Rust FFI .so
         run: |
-          cargo ndk -t arm64-v8a -t armeabi-v7a -o dist/jniLibs build --release -p ocap-ffi
+          cargo install cargo-ndk --locked
+          cargo ndk -t arm64-v8a -t armeabi-v7a -o apps/opencaptions_app/android/app/src/main/jniLibs build --release -p ocap-ffi
+      - name: Build Android release APK
+        working-directory: apps/opencaptions_app
+        run: |
+          flutter pub get
+          flutter build apk --release
+      - name: Package Android artifact
+        run: |
+          mkdir -p dist
+          cp apps/opencaptions_app/build/app/outputs/flutter-apk/app-release.apk dist/OpenCaptions-android.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: opencaptions-android-ffi
-          path: dist/jniLibs/**
+          name: opencaptions-android
+          path: dist/*
 
   build-macos:
     runs-on: macos-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
       - uses: Swatinem/rust-cache@v2
-      - run: |
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Build universal Rust CLI & FFI
+        run: |
           cargo build --release --target aarch64-apple-darwin -p ocap-cli -p ocap-ffi
           cargo build --release --target x86_64-apple-darwin -p ocap-cli -p ocap-ffi
           mkdir -p dist
           lipo -create target/aarch64-apple-darwin/release/ocap target/x86_64-apple-darwin/release/ocap -output dist/ocap-macos-universal
           lipo -create target/aarch64-apple-darwin/release/libocap_ffi.dylib target/x86_64-apple-darwin/release/libocap_ffi.dylib -output dist/libocap_ffi-macos-universal.dylib
+      - name: Build & ad-hoc sign macOS app ($0, no paid Apple account)
+        working-directory: apps/opencaptions_app
+        run: |
+          flutter pub get
+          flutter build macos --release
+          APP_PATH="build/macos/Build/Products/Release/opencaptions_app.app"
+          mkdir -p "$APP_PATH/Contents/Frameworks"
+          cp ../../dist/libocap_ffi-macos-universal.dylib "$APP_PATH/Contents/Frameworks/libocap_ffi.dylib"
+          codesign --force --deep --sign - "$APP_PATH"
+          hdiutil create -volname "OpenCaptions" -srcfolder "$APP_PATH" -ov -format UDZO ../../dist/OpenCaptions-macos-universal.dmg
       - uses: actions/upload-artifact@v4
         with:
           name: opencaptions-macos
@@ -83,23 +138,34 @@ jobs:
 
   build-ios:
     runs-on: macos-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-ios
       - uses: Swatinem/rust-cache@v2
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
       - name: Build iOS/iPadOS Rust staticlib (no CLI/MCP)
         run: |
           cargo build --release --target aarch64-apple-ios -p ocap-ffi
           mkdir -p dist
           cp target/aarch64-apple-ios/release/libocap_ffi.a dist/libocap_ffi-ios-arm64.a
-      - name: Note on Flutter IPA packaging
+      - name: Verify iOS Simulator build & package $0 unsigned IPA
+        working-directory: apps/opencaptions_app
         run: |
-          echo "Once Flutter iOS runner is generated (flutter create --platforms=ios), uncomment flutter build ios --no-codesign and zip Payload/Runner.app into OpenCaptions-unsigned.ipa for SideStore/AltStore/Sideloadly."
+          flutter pub get
+          flutter build ios --simulator --debug
+          flutter build ios --release --no-codesign
+          mkdir -p Payload
+          cp -r build/ios/iphoneos/Runner.app Payload/Runner.app
+          zip -qry ../../dist/OpenCaptions-ios-unsigned.ipa Payload
+          rm -rf Payload
       - uses: actions/upload-artifact@v4
         with:
-          name: opencaptions-ios-ffi
+          name: opencaptions-ios
           path: dist/*
 
   publish-release:

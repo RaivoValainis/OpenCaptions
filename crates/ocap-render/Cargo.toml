@@ -7,6 +7,7 @@ repository.workspace = true
 
 [dependencies]
 ocap-schema = { path = "../ocap-schema" }
+ocap-timeline = { path = "../ocap-timeline" }
 ocap-ai = { path = "../ocap-ai" }
 serde.workspace = true
 

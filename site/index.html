@@ -449,23 +449,34 @@
       </p>
       <div class="download-rows">
         <div class="dl-row">
-          <div class="dl-os">iOS &amp; iPadOS</div>
+          <div class="dl-os">iOS &amp; iPadOS ($0 · no coding)</div>
           <div class="dl-detail">
-            Add our official source URL inside <strong>SideStore</strong> or <strong>AltStore</strong> for free sideloading and Wi-Fi refresh—or download the unsigned <code>.ipa</code> for Sideloadly or LiveContainer.
+            Tap <strong>Add to SideStore</strong> or <strong>Add to AltStore</strong> for free sideloading with Wi-Fi refresh—no paid Apple account needed. Prefer a computer? Download <code>OpenCaptions-ios-unsigned.ipa</code> and drop it into <strong>Sideloadly</strong> (Windows/macOS) or run inside <strong>LiveContainer</strong>.
           </div>
-          <a class="btn btn-primary" href="./altstore-source.json">AltStore / SideStore JSON</a>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <a class="btn btn-primary" href="sidestore://source?url=https://raivovalainis.github.io/OpenCaptions/altstore-source.json">Add to SideStore</a>
+            <a class="btn btn-ghost" href="altstore://source?url=https://raivovalainis.github.io/OpenCaptions/altstore-source.json">Add to AltStore</a>
+            <a class="btn btn-ghost" href="https://github.com/RaivoValainis/OpenCaptions/releases">Unsigned IPA</a>
+          </div>
         </div>
         <div class="dl-row">
           <div class="dl-os">Android</div>
           <div class="dl-detail">
-            Install the direct <code>.apk</code> from GitHub Releases, or track the repo with <strong>Obtainium</strong> for automatic updates without a store account.
+            Install <code>OpenCaptions-android.apk</code> directly from GitHub Releases, or track the repo with <strong>Obtainium</strong> for automatic updates without a store account.
           </div>
-          <a class="btn btn-ghost" href="https://github.com/RaivoValainis/OpenCaptions/releases">Android Releases</a>
+          <a class="btn btn-ghost" href="https://github.com/RaivoValainis/OpenCaptions/releases">Android APK</a>
         </div>
         <div class="dl-row">
-          <div class="dl-os">macOS · Windows · Linux</div>
+          <div class="dl-os">macOS ($0 · ad-hoc signed)</div>
           <div class="dl-detail">
-            Native desktop editor plus the headless <code>ocap</code> CLI and local stdio MCP server for AI coding agents.
+            Open <code>OpenCaptions-macos-universal.dmg</code>, drag the app to Applications, then <strong>Right-click → Open</strong> (or <em>System Settings → Privacy &amp; Security → Open Anyway</em>) on first launch. No paid Apple Developer certificate required.
+          </div>
+          <a class="btn btn-ghost" href="https://github.com/RaivoValainis/OpenCaptions/releases">macOS DMG</a>
+        </div>
+        <div class="dl-row">
+          <div class="dl-os">Windows &amp; Linux</div>
+          <div class="dl-detail">
+            Download <code>OpenCaptions-windows-x64.zip</code> or <code>OpenCaptions-linux-x64.tar.gz</code>, unzip, and run. Both include the headless <code>ocap</code> CLI and local stdio MCP server.
           </div>
           <a class="btn btn-ghost" href="https://github.com/RaivoValainis/OpenCaptions/releases">Desktop Releases</a>
         </div>

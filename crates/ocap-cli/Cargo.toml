@@ -13,6 +13,7 @@ path = "src/main.rs"
 ocap-schema = { path = "../ocap-schema" }
 ocap-timeline = { path = "../ocap-timeline" }
 ocap-ai = { path = "../ocap-ai" }
+ocap-render = { path = "../ocap-render" }
 ocap-mcp = { path = "../ocap-mcp" }
 clap.workspace = true
 anyhow.workspace = true

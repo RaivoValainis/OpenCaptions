@@ -3,7 +3,8 @@ use clap::{Parser, Subcommand};
 use ocap_ai::audio::{extract_audio_16k_mono, read_wav_16k_mono_f32, EnergyVad, SAMPLE_RATE_HZ};
 use ocap_ai::downloader::{download_model, DownloadConfig, ModelStore};
 use ocap_ai::{ModelRegistry, VadEngine};
-use ocap_schema::{export_srt, CaptionTemplate, Language, Project};
+use ocap_render::execute_ffmpeg_export;
+use ocap_schema::{export_ass, export_srt, CaptionTemplate, Language, Project};
 use ocap_timeline::trim_silences;
 use std::fs;
 use std::path::PathBuf;
@@ -98,6 +99,15 @@ enum ProjectAction {
         file: PathBuf,
         #[arg(long)]
         out: Option<PathBuf>,
+    },
+    ExportVideo {
+        file: PathBuf,
+        #[arg(long)]
+        input: PathBuf,
+        #[arg(long)]
+        template: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
     },
 }
 
@@ -248,6 +258,33 @@ fn main() -> Result<()> {
                 } else {
                     print!("{srt}");
                 }
+            }
+            ProjectAction::ExportVideo {
+                file,
+                input,
+                template,
+                out,
+            } => {
+                let raw = fs::read_to_string(&file)?;
+                let project: Project = serde_json::from_str(&raw)?;
+                project.validate()?;
+                let tpl_raw = fs::read_to_string(&template)?;
+                let tpl: CaptionTemplate = serde_json::from_str(&tpl_raw)?;
+                tpl.validate()?;
+
+                let ass_text = export_ass(&project.transcript, &tpl, &project.canvas);
+                let ass_path = std::env::temp_dir().join(format!("ocap_{}.ass", project.id));
+                fs::write(&ass_path, &ass_text)?;
+                let res = execute_ffmpeg_export(
+                    input.to_str().context("invalid UTF-8 input media path")?,
+                    out.to_str().context("invalid UTF-8 output path")?,
+                    ass_path.to_str(),
+                    Some(project.magic_config.target_lufs),
+                    project.magic_config.denoise_enabled,
+                );
+                let _ = fs::remove_file(&ass_path);
+                res.map_err(|e| anyhow::anyhow!(e))?;
+                println!("Exported video -> {}", out.display());
             }
         },
         Commands::Mcp => {

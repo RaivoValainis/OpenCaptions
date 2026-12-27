@@ -5,7 +5,7 @@
 
 use ocap_ai::downloader::ModelStore;
 use ocap_ai::{realign_translated_words, ModelRegistry};
-use ocap_schema::{export_srt, CaptionTemplate, Language, Project, WordToken};
+use ocap_schema::{export_ass, export_srt, CaptionTemplate, Language, Project, WordToken};
 use ocap_timeline::{detect_fillers, TimelineAction, TimelineEngine};
 use serde_json::{json, Value};
 use std::io::{self, BufRead, Write};
@@ -89,6 +89,18 @@ pub fn list_tools() -> Value {
                     "type": "object",
                     "required": ["project"],
                     "properties": { "project": { "type": "object" } }
+                }
+            },
+            {
+                "name": "ocap_export_ass",
+                "description": "Export active transcript words to UTF-8 karaoke ASS styled with a template.",
+                "inputSchema": {
+                    "type": "object",
+                    "required": ["project", "template"],
+                    "properties": {
+                        "project": { "type": "object" },
+                        "template": { "type": "object" }
+                    }
                 }
             }
         ]
@@ -253,6 +265,26 @@ fn call_tool(name: &str, args: &Value) -> Result<Value, String> {
             .map_err(|e| e.to_string())?;
             Ok(Value::String(export_srt(&project.transcript)))
         }
+        "ocap_export_ass" => {
+            let project: Project = serde_json::from_value(
+                args.get("project")
+                    .cloned()
+                    .ok_or_else(|| "missing 'project'".to_string())?,
+            )
+            .map_err(|e| e.to_string())?;
+            let template: CaptionTemplate = serde_json::from_value(
+                args.get("template")
+                    .cloned()
+                    .ok_or_else(|| "missing 'template'".to_string())?,
+            )
+            .map_err(|e| e.to_string())?;
+            template.validate().map_err(|e| e.to_string())?;
+            Ok(Value::String(export_ass(
+                &project.transcript,
+                &template,
+                &project.canvas,
+            )))
+        }
         other => Err(format!("unknown tool: {other}")),
     }
 }
@@ -306,7 +338,7 @@ mod tests {
         }))
         .unwrap();
         let arr = tools["result"]["tools"].as_array().unwrap();
-        assert_eq!(arr.len(), 8);
+        assert_eq!(arr.len(), 9);
     }
 
     #[test]

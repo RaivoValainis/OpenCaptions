@@ -33,10 +33,16 @@ Targets are strictly **native Mobile + Desktop** (Web runtime was evaluated and 
 
 ## 3. Easy Installation for Non-Developers
 
-### iOS & iPadOS (Global, \$0)
-1. **SideStore (Recommended Free Path):** Add `https://raivovalainis.github.io/OpenCaptions/altstore-source.json` inside SideStore—installs and auto-refreshes over on-device Wi-Fi VPN with no computer needed after initial setup.
-2. **LiveContainer:** Power users on a free Apple ID (3-app limit) can launch OpenCaptions inside LiveContainer without consuming one of their 3 app slots.
-3. **Sideloadly (Windows/Mac):** Download `OpenCaptions-unsigned.ipa` from [GitHub Releases](https://github.com/RaivoValainis/OpenCaptions/releases) and drop it into Sideloadly.
+### iOS & iPadOS (Global, \$0 — No Paid Apple Developer Account)
+1. **SideStore (1-Tap, Recommended):** Tap **Add to SideStore** (`sidestore://source?url=https://raivovalainis.github.io/OpenCaptions/altstore-source.json`) on the GitHub Pages site. SideStore installs and refreshes over on-device Wi-Fi VPN—no coding, no paid account, no PC needed after initial pairing.
+2. **AltStore (1-Tap):** Tap **Add to AltStore** (`altstore://source?url=https://raivovalainis.github.io/OpenCaptions/altstore-source.json`).
+3. **Sideloadly (Windows/macOS, Plain-English):** Download `OpenCaptions-ios-unsigned.ipa` from [GitHub Releases](https://github.com/RaivoValainis/OpenCaptions/releases), plug your iPhone/iPad in via USB, drag the `.ipa` into Sideloadly, enter your free Apple ID, and click **Start**.
+4. **LiveContainer:** Power users on a free Apple ID (3-app limit) can launch OpenCaptions inside LiveContainer without consuming one of their 3 app slots.
+
+### macOS (\$0 — No Paid Apple Developer Account)
+- Download `OpenCaptions-macos-universal.dmg` (ad-hoc signed on GitHub Actions `macos-latest`).
+- Drag `OpenCaptions` into **Applications**.
+- On first launch, **Right-click → Open** (or *System Settings → Privacy & Security → Open Anyway*) to bypass the unsigned-app Gatekeeper prompt. No \$99/yr Apple certificate required.
 
 ### iOS & iPadOS (EU DMA Users — Best UX)
 - **AltStore PAL** is free for EU users (subsidized by Epic MegaGrant) and gives 1-tap install + auto-updates with **no 7-day resigning**.

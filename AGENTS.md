@@ -9,6 +9,7 @@ Before designing, modifying, or reviewing **any** UI component, Flutter screen, 
 - **Impeccable:** [`.agents/skills/impeccable/SKILL.md`](.agents/skills/impeccable/SKILL.md)
 - **Taste Skill:** [`.agents/skills/taste-skill/SKILL.md`](.agents/skills/taste-skill/SKILL.md)
 - **Taste Copywriting (optional for marketing/UX copy):** [`.agents/skills/taste-copywriting/SKILL.md`](.agents/skills/taste-copywriting/SKILL.md)
+- **Skill Discovery (`find-skills`):** [`.agents/skills/find-skills/SKILL.md`](.agents/skills/find-skills/SKILL.md) — use `npx skills find <query>` / `npx skills add <source>` to discover and install domain skills along development whenever a specialized workflow is needed.
 
 Core expectations:
 - **Zero generic AI slop** (no cookie-cutter dark-navy + neon-cyan/purple card grids, no bloated filler copy, no flat hierarchy).

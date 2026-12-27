@@ -1,6 +1,10 @@
+pub mod shaders;
+
 use ocap_ai::FaceSample;
 use ocap_schema::{Canvas, CaptionTemplate, EasingCurve, Keyframe, Transcript, ZLayer};
+use ocap_timeline::TimeRange;
 use serde::{Deserialize, Serialize};
+use std::process::Command;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct EvaluatedWord {
@@ -194,6 +198,97 @@ impl TargetPlatform {
     }
 }
 
+fn escape_ffmpeg_filter_path(path: &str) -> String {
+    path.replace('\\', "/").replace(':', "\\:")
+}
+
+/// Build an FFmpeg `filter_complex` pipeline performing non-destructive ripple cuts,
+/// audio micro-crossfades, optional denoising (`afftdn`), ASS caption burn-in, and `-14 LUFS` loudness.
+pub fn build_ripple_filter_complex(
+    active_ranges: &[TimeRange],
+    crossfade_ms: u64,
+    ass_path: Option<&str>,
+    target_lufs: Option<f64>,
+    denoise: bool,
+) -> String {
+    let mut parts = Vec::new();
+    let v_out: String;
+    let mut a_out: String;
+
+    if active_ranges.is_empty() {
+        v_out = "0:v".to_string();
+        a_out = "0:a".to_string();
+    } else if active_ranges.len() == 1 {
+        let r = active_ranges[0];
+        let s = r.start_ms as f64 / 1000.0;
+        let e = r.end_ms as f64 / 1000.0;
+        parts.push(format!("[0:v]trim={s:.3}:{e:.3},setpts=PTS-STARTPTS[vcat]"));
+        parts.push(format!(
+            "[0:a]atrim={s:.3}:{e:.3},asetpts=PTS-STARTPTS[acat]"
+        ));
+        v_out = "[vcat]".to_string();
+        a_out = "[acat]".to_string();
+    } else {
+        let mut concat_v = String::new();
+        for (i, r) in active_ranges.iter().enumerate() {
+            let s = r.start_ms as f64 / 1000.0;
+            let e = r.end_ms as f64 / 1000.0;
+            parts.push(format!("[0:v]trim={s:.3}:{e:.3},setpts=PTS-STARTPTS[v{i}]"));
+            parts.push(format!(
+                "[0:a]atrim={s:.3}:{e:.3},asetpts=PTS-STARTPTS[a{i}]"
+            ));
+            concat_v.push_str(&format!("[v{i}]"));
+        }
+        parts.push(format!(
+            "{concat_v}concat=n={}:v=1:a=0[vcat]",
+            active_ranges.len()
+        ));
+
+        let xfade_s = (crossfade_ms as f64 / 1000.0).max(0.005);
+        let mut prev_a = "a0".to_string();
+        for i in 1..active_ranges.len() {
+            let out_label = if i + 1 == active_ranges.len() {
+                "acat".to_string()
+            } else {
+                format!("ax{i}")
+            };
+            parts.push(format!(
+                "[{prev_a}][a{i}]acrossfade=d={xfade_s:.3}:c1=tri:c2=tri[{out_label}]"
+            ));
+            prev_a = out_label;
+        }
+        v_out = "[vcat]".to_string();
+        a_out = "[acat]".to_string();
+    }
+
+    let mut v_filters = Vec::new();
+    if let Some(ass) = ass_path {
+        v_filters.push(format!("ass='{}'", escape_ffmpeg_filter_path(ass)));
+    }
+    let v_final = if v_filters.is_empty() {
+        v_out
+    } else {
+        parts.push(format!("{v_out}{}[vout]", v_filters.join(",")));
+        "[vout]".to_string()
+    };
+
+    if denoise {
+        parts.push(format!("{a_out}afftdn=nf=-25[adn]"));
+        a_out = "[adn]".to_string();
+    }
+    if let Some(lufs) = target_lufs {
+        parts.push(format!("{a_out}loudnorm=I={lufs:.1}:TP=-1.5:LRA=11[aout]"));
+        a_out = "[aout]".to_string();
+    } else if a_out != "[aout]" && a_out != "0:a" {
+        parts.push(format!("{a_out}anull[aout]"));
+        a_out = "[aout]".to_string();
+    }
+
+    // Ensure labels exist for caller reference via trailing map comment? Keep pure FFmpeg syntax.
+    let _ = (v_final, a_out);
+    parts.join(";")
+}
+
 /// Build an FFmpeg command argument list with platform hardware encoder & optional ASS burn-in.
 pub fn build_ffmpeg_export_args(
     input_path: &str,
@@ -205,7 +300,7 @@ pub fn build_ffmpeg_export_args(
     let mut args = vec!["-y".to_string(), "-i".to_string(), input_path.to_string()];
     if let Some(ass) = ass_path {
         args.push("-vf".to_string());
-        args.push(format!("ass='{ass}'"));
+        args.push(format!("ass='{}'", escape_ffmpeg_filter_path(ass)));
     }
     if let Some(lufs) = target_lufs {
         args.push("-af".to_string());
@@ -219,6 +314,55 @@ pub fn build_ffmpeg_export_args(
     args.push("+faststart".to_string());
     args.push(output_path.to_string());
     args
+}
+
+/// Execute FFmpeg using software `libx264` fallback to reliably export on any CI/desktop machine.
+pub fn execute_ffmpeg_export(
+    input_path: &str,
+    output_path: &str,
+    ass_path: Option<&str>,
+    target_lufs: Option<f64>,
+    denoise: bool,
+) -> Result<(), String> {
+    let mut args = vec!["-y".to_string(), "-i".to_string(), input_path.to_string()];
+    if let Some(ass) = ass_path {
+        args.push("-vf".to_string());
+        args.push(format!("ass='{}'", escape_ffmpeg_filter_path(ass)));
+    }
+    let mut a_filters = Vec::new();
+    if denoise {
+        a_filters.push("afftdn=nf=-25".to_string());
+    }
+    if let Some(lufs) = target_lufs {
+        a_filters.push(format!("loudnorm=I={lufs:.1}:TP=-1.5:LRA=11"));
+    }
+    if !a_filters.is_empty() {
+        args.push("-af".to_string());
+        args.push(a_filters.join(","));
+    }
+    args.extend([
+        "-c:v".to_string(),
+        "libx264".to_string(),
+        "-pix_fmt".to_string(),
+        "yuv420p".to_string(),
+        "-c:a".to_string(),
+        "aac".to_string(),
+        "-movflags".to_string(),
+        "+faststart".to_string(),
+        output_path.to_string(),
+    ]);
+
+    let output = Command::new("ffmpeg")
+        .args(&args)
+        .output()
+        .map_err(|e| format!("failed to spawn ffmpeg: {e}"))?;
+    if !output.status.success() {
+        return Err(format!(
+            "ffmpeg export failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        ));
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -296,5 +440,31 @@ mod tests {
         assert!(args.contains(&"h264_videotoolbox".to_string()));
         assert!(args.iter().any(|a| a.contains("subs.ass")));
         assert!(args.iter().any(|a| a.contains("loudnorm=I=-14.0")));
+    }
+
+    #[test]
+    fn ripple_filter_complex_handles_multi_range_crossfade_and_magic() {
+        let fc = build_ripple_filter_complex(
+            &[
+                TimeRange {
+                    start_ms: 0,
+                    end_ms: 1200,
+                },
+                TimeRange {
+                    start_ms: 1800,
+                    end_ms: 3500,
+                },
+            ],
+            20,
+            Some(r"C:\tmp\subs.ass"),
+            Some(-14.0),
+            true,
+        );
+        assert!(fc.contains("trim=0.000:1.200"));
+        assert!(fc.contains("trim=1.800:3.500"));
+        assert!(fc.contains("acrossfade=d=0.020"));
+        assert!(fc.contains("afftdn=nf=-25"));
+        assert!(fc.contains("loudnorm=I=-14.0"));
+        assert!(fc.contains("ass='C\\:/tmp/subs.ass'"));
     }
 }

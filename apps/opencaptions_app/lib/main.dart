@@ -11,10 +11,24 @@ class OpenCaptionsApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: const Color(0xFF38BDF8),
-      brightness: Brightness.dark,
-      surface: const Color(0xFF0B0F19),
+    // Warm film-grading studio palette (Impeccable + Taste Skill aligned).
+    const canvas = Color(0xFF12100E);
+    const surface = Color(0xFF1B1815);
+    const surfaceRaised = Color(0xFF231F1B);
+    const ink = Color(0xFFF3EFEA);
+    const muted = Color(0xFFB0A69B);
+    const accent = Color(0xFFE85D04);
+
+    final scheme = const ColorScheme.dark(
+      primary: accent,
+      onPrimary: Color(0xFF160900),
+      secondary: Color(0xFFFFD166),
+      onSecondary: Color(0xFF1B1400),
+      surface: surface,
+      onSurface: ink,
+      onSurfaceVariant: muted,
+      surfaceContainerHighest: surfaceRaised,
+      outline: Color(0x28F3EFEA),
     );
 
     return MaterialApp(
@@ -22,9 +36,23 @@ class OpenCaptionsApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
-        colorScheme: colorScheme,
-        scaffoldBackgroundColor: const Color(0xFF070A12),
-        cardColor: const Color(0xFF111827),
+        colorScheme: scheme,
+        scaffoldBackgroundColor: canvas,
+        cardColor: surface,
+        dividerColor: const Color(0x1FF3EFEA),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFF161310),
+          foregroundColor: ink,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+        ),
+        navigationBarTheme: NavigationBarThemeData(
+          backgroundColor: const Color(0xFF161310),
+          indicatorColor: accent.withValues(alpha: 0.22),
+          labelTextStyle: WidgetStateProperty.all(
+            const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          ),
+        ),
       ),
       home: const EditorShell(),
     );
