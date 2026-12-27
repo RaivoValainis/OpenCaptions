@@ -13,11 +13,12 @@
 - [x] GitHub Pages site (`site/index.html`, `site/altstore-source.json`, `site/models.json`)
 - [x] GitHub Actions CI, Pages deploy, and 6-platform release workflows
 
-## Milestone 2 — Native On-Device Inference Backends
-- [ ] Resumable model pack downloader in Rust (HTTP `Range`, `Retry-After` backoff on `429`, SHA-256 verification, `fallback_urls`) targeting ungated HF/GitHub URLs
-- [ ] Feature-gated `whisper.cpp` integration (`whisper-large-v3-lv-late-cv19` + `whisper-large-v3-turbo`)
-- [ ] Feature-gated `sherpa-onnx` integration (`parakeet-tdt-0.6b-v2`/`v3` + `gigaam-v3-e2e-rnnt` with `feature_dim = 64` + `silero-vad-v6`)
-- [ ] `TranslateGemma 4B` (ungated GGUF via `llama.cpp` / LiteRT) + `NLLB-200 600M` (`onnxruntime`) backend integration
+## Milestone 2 — On-Device Model Pipeline & Inference Adapters
+- [x] Resumable model pack downloader in Rust (`ureq` + `rustls`, HTTP `Range`, `Retry-After` backoff on `429`/`503`, SHA-256 verification, `fallback_urls`, multi-file support) targeting ungated HF/GitHub URLs
+- [x] Audio extraction (`ffmpeg` 16 kHz mono WAV), pure-Rust PCM16 WAV codec, and built-in offline `EnergyVad`
+- [x] CLI/FFI/MCP wiring for model status/download/remove, WAV silence trimming, and translation timing re-alignment
+- [x] `whisper.cpp`, `sherpa-onnx` (`--feat-dim=64` for GigaAM v3), and `TranslateGemma 4B` (`llama.cpp`) adapter structs + JSON word-timestamp parsers
+- [ ] In-process C++/FFI `native-whisper`, `native-onnx` (`silero-vad-v6` + `sherpa-onnx`), and `native-llama` Cargo feature linkage
 
 ## Milestone 3 — Media Engine & Captions Magic
 - [ ] `wgpu` GPU compositor + real-time kinetic subtitle renderer (exact parity with `.ocaptpl.json`)

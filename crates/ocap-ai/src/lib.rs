@@ -1,3 +1,7 @@
+pub mod audio;
+pub mod backends;
+pub mod downloader;
+
 use ocap_schema::{Language, WordToken};
 use ocap_timeline::TimeRange;
 use serde::{Deserialize, Serialize};
@@ -11,6 +15,18 @@ pub enum AiError {
     BackendUnavailable(&'static str),
     #[error("inference error: {0}")]
     Inference(String),
+    #[error("download error: {0}")]
+    Download(String),
+    #[error("sha256 mismatch for {file}: expected {expected}, got {actual}")]
+    ChecksumMismatch {
+        file: String,
+        expected: String,
+        actual: String,
+    },
+    #[error("io error: {0}")]
+    Io(#[from] std::io::Error),
+    #[error("json error: {0}")]
+    Json(#[from] serde_json::Error),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -36,6 +52,14 @@ pub enum InferenceRuntime {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ModelFileSpec {
+    pub filename: &'static str,
+    pub primary_url: &'static str,
+    pub fallback_urls: &'static [&'static str],
+    pub expected_sha256: Option<&'static str>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ModelSpec {
     pub id: &'static str,
     pub display_name: &'static str,
@@ -48,8 +72,137 @@ pub struct ModelSpec {
     pub ungated: bool,
     pub primary_url: &'static str,
     pub fallback_urls: &'static [&'static str],
+    pub files: &'static [ModelFileSpec],
     pub notes: &'static str,
 }
+
+const LV_WHISPER_FILES: &[ModelFileSpec] = &[ModelFileSpec {
+    filename: "ggml-model-q4_k.bin",
+    primary_url: "https://huggingface.co/AiLab-IMCS-UL/whisper-large-v3-lv-late-cv19/resolve/main/ggml-model-q4_k.bin",
+    fallback_urls: &[
+        "https://huggingface.co/AiLab-IMCS-UL/whisper-large-v3-lv-late-cv19/resolve/main/ggml-model-q5_0.bin",
+    ],
+    expected_sha256: None,
+}];
+
+const PARAKEET_V2_FILES: &[ModelFileSpec] = &[ModelFileSpec {
+    filename: "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2",
+    primary_url: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2",
+    fallback_urls: &[],
+    expected_sha256: None,
+}];
+
+const PARAKEET_V3_FILES: &[ModelFileSpec] = &[ModelFileSpec {
+    filename: "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2",
+    primary_url: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2",
+    fallback_urls: &[],
+    expected_sha256: None,
+}];
+
+const GIGAAM_V3_FILES: &[ModelFileSpec] = &[
+    ModelFileSpec {
+        filename: "encoder.int8.onnx",
+        primary_url: "https://huggingface.co/Alexxerm/gigaam-v3-e2e-rnnt-sherpa-onnx/resolve/main/encoder.int8.onnx",
+        fallback_urls: &[
+            "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-transducer-giga-am-v3-russian-2025-12-16/resolve/main/encoder.int8.onnx",
+        ],
+        expected_sha256: None,
+    },
+    ModelFileSpec {
+        filename: "decoder.onnx",
+        primary_url: "https://huggingface.co/Alexxerm/gigaam-v3-e2e-rnnt-sherpa-onnx/resolve/main/decoder.onnx",
+        fallback_urls: &[
+            "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-transducer-giga-am-v3-russian-2025-12-16/resolve/main/decoder.onnx",
+        ],
+        expected_sha256: None,
+    },
+    ModelFileSpec {
+        filename: "joiner.onnx",
+        primary_url: "https://huggingface.co/Alexxerm/gigaam-v3-e2e-rnnt-sherpa-onnx/resolve/main/joiner.onnx",
+        fallback_urls: &[
+            "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-transducer-giga-am-v3-russian-2025-12-16/resolve/main/joiner.onnx",
+        ],
+        expected_sha256: None,
+    },
+    ModelFileSpec {
+        filename: "tokens.txt",
+        primary_url: "https://huggingface.co/Alexxerm/gigaam-v3-e2e-rnnt-sherpa-onnx/resolve/main/tokens.txt",
+        fallback_urls: &[
+            "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-transducer-giga-am-v3-russian-2025-12-16/resolve/main/tokens.txt",
+        ],
+        expected_sha256: None,
+    },
+];
+
+const WHISPER_TURBO_FILES: &[ModelFileSpec] = &[ModelFileSpec {
+    filename: "ggml-large-v3-turbo-q5_0.bin",
+    primary_url:
+        "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin",
+    fallback_urls: &[
+        "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin",
+    ],
+    expected_sha256: None,
+}];
+
+const TRANSLATEGEMMA_FILES: &[ModelFileSpec] = &[ModelFileSpec {
+    filename: "translategemma-4b-it.Q4_K_M.gguf",
+    primary_url: "https://huggingface.co/mradermacher/translategemma-4b-it-GGUF/resolve/main/translategemma-4b-it.Q4_K_M.gguf",
+    fallback_urls: &[
+        "https://huggingface.co/hlevring/translategemma-4b-it-GGUF/resolve/main/translategemma-4b-it-Q5_K_M-q8emb.gguf",
+    ],
+    expected_sha256: None,
+}];
+
+const NLLB_FILES: &[ModelFileSpec] = &[
+    ModelFileSpec {
+        filename: "encoder_model_quantized.onnx",
+        primary_url: "https://huggingface.co/Xenova/nllb-200-distilled-600M/resolve/main/onnx/encoder_model_quantized.onnx",
+        fallback_urls: &[],
+        expected_sha256: None,
+    },
+    ModelFileSpec {
+        filename: "decoder_model_quantized.onnx",
+        primary_url: "https://huggingface.co/Xenova/nllb-200-distilled-600M/resolve/main/onnx/decoder_model_quantized.onnx",
+        fallback_urls: &[],
+        expected_sha256: None,
+    },
+    ModelFileSpec {
+        filename: "tokenizer.json",
+        primary_url: "https://huggingface.co/Xenova/nllb-200-distilled-600M/resolve/main/tokenizer.json",
+        fallback_urls: &[],
+        expected_sha256: None,
+    },
+];
+
+const SILERO_VAD_FILES: &[ModelFileSpec] = &[ModelFileSpec {
+    filename: "silero_vad.onnx",
+    primary_url:
+        "https://github.com/snakers4/silero-vad/raw/master/src/silero_vad/data/silero_vad.onnx",
+    fallback_urls: &[],
+    expected_sha256: None,
+}];
+
+const DEEPFILTER_FILES: &[ModelFileSpec] = &[ModelFileSpec {
+    filename: "deepfilternet-v3-latest.tar.gz",
+    primary_url: "https://github.com/Rikorose/DeepFilterNet/releases/latest",
+    fallback_urls: &[],
+    expected_sha256: None,
+}];
+
+const MEDIAPIPE_FACE_FILES: &[ModelFileSpec] = &[ModelFileSpec {
+    filename: "face_landmarker.task",
+    primary_url: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task",
+    fallback_urls: &[],
+    expected_sha256: None,
+}];
+
+const MODNET_FILES: &[ModelFileSpec] = &[ModelFileSpec {
+    filename: "model_fp16.onnx",
+    primary_url:
+        "https://huggingface.co/onnx-community/modnet-webnn/resolve/main/onnx/model_fp16.onnx",
+    fallback_urls: &[],
+    expected_sha256: None,
+}];
 
 pub struct ModelRegistry;
 
@@ -66,10 +219,9 @@ impl ModelRegistry {
                 quantization: "GGML Q4_K",
                 license: "Apache-2.0",
                 ungated: true,
-                primary_url: "https://huggingface.co/AiLab-IMCS-UL/whisper-large-v3-lv-late-cv19/resolve/main/ggml-model-q4_k.bin",
-                fallback_urls: &[
-                    "https://huggingface.co/AiLab-IMCS-UL/whisper-large-v3-lv-late-cv19/resolve/main/ggml-model-q5_0.bin",
-                ],
+                primary_url: LV_WHISPER_FILES[0].primary_url,
+                fallback_urls: LV_WHISPER_FILES[0].fallback_urls,
+                files: LV_WHISPER_FILES,
                 notes: "Ungated Apache-2.0. 3.2–4.8% clean WER on Latvian (vs ~19–29% stock Whisper v3).",
             },
             ModelSpec {
@@ -82,8 +234,9 @@ impl ModelRegistry {
                 quantization: "ONNX INT8",
                 license: "CC-BY-4.0",
                 ungated: true,
-                primary_url: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2",
-                fallback_urls: &[],
+                primary_url: PARAKEET_V2_FILES[0].primary_url,
+                fallback_urls: PARAKEET_V2_FILES[0].fallback_urls,
+                files: PARAKEET_V2_FILES,
                 notes: "~5.6–6.0% WER, 15–20x faster than Whisper Turbo, native word durations.",
             },
             ModelSpec {
@@ -96,8 +249,9 @@ impl ModelRegistry {
                 quantization: "ONNX INT8",
                 license: "CC-BY-4.0",
                 ungated: true,
-                primary_url: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2",
-                fallback_urls: &[],
+                primary_url: PARAKEET_V3_FILES[0].primary_url,
+                fallback_urls: PARAKEET_V3_FILES[0].fallback_urls,
+                files: PARAKEET_V3_FILES,
                 notes: "Optional fast EU auto-detect pack (~6.3% EN WER).",
             },
             ModelSpec {
@@ -110,11 +264,10 @@ impl ModelRegistry {
                 quantization: "ONNX INT8",
                 license: "MIT",
                 ungated: true,
-                primary_url: "https://huggingface.co/Alexxerm/gigaam-v3-e2e-rnnt-sherpa-onnx/resolve/main/encoder.int8.onnx",
-                fallback_urls: &[
-                    "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-transducer-giga-am-v3-russian-2025-12-16/resolve/main/encoder.int8.onnx",
-                ],
-                notes: "Russian open-source SOTA with native punctuation & casing. Note: set feature_dim = 64 in sherpa-onnx (fetch paired decoder.onnx, joiner.onnx, tokens.txt from same repo).",
+                primary_url: GIGAAM_V3_FILES[0].primary_url,
+                fallback_urls: GIGAAM_V3_FILES[0].fallback_urls,
+                files: GIGAAM_V3_FILES,
+                notes: "Russian open-source SOTA with native punctuation & casing. Note: set feature_dim = 64 in sherpa-onnx.",
             },
             ModelSpec {
                 id: "whisper-large-v3-turbo",
@@ -126,10 +279,9 @@ impl ModelRegistry {
                 quantization: "GGML Q5_0",
                 license: "MIT",
                 ungated: true,
-                primary_url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin",
-                fallback_urls: &[
-                    "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin",
-                ],
+                primary_url: WHISPER_TURBO_FILES[0].primary_url,
+                fallback_urls: WHISPER_TURBO_FILES[0].fallback_urls,
+                files: WHISPER_TURBO_FILES,
                 notes: "Recommended fallback for mixed LV+EN or RU+EN code-switching.",
             },
             ModelSpec {
@@ -142,10 +294,9 @@ impl ModelRegistry {
                 quantization: "GGUF Q4_K_M",
                 license: "Gemma Terms",
                 ungated: true,
-                primary_url: "https://huggingface.co/mradermacher/translategemma-4b-it-GGUF/resolve/main/translategemma-4b-it.Q4_K_M.gguf",
-                fallback_urls: &[
-                    "https://huggingface.co/hlevring/translategemma-4b-it-GGUF/resolve/main/translategemma-4b-it-Q5_K_M-q8emb.gguf",
-                ],
+                primary_url: TRANSLATEGEMMA_FILES[0].primary_url,
+                fallback_urls: TRANSLATEGEMMA_FILES[0].fallback_urls,
+                files: TRANSLATEGEMMA_FILES,
                 notes: "Ungated community GGUF mirror (no HF token required); display Gemma Terms attribution in-app. Best for >= 6 GB RAM.",
             },
             ModelSpec {
@@ -158,9 +309,10 @@ impl ModelRegistry {
                 quantization: "ONNX INT8",
                 license: "CC-BY-NC-4.0",
                 ungated: true,
-                primary_url: "https://huggingface.co/Xenova/nllb-200-distilled-600M/resolve/main/onnx/encoder_model_quantized.onnx",
-                fallback_urls: &[],
-                notes: "Direct 6-pair translation (lv<->en<->ru) for older phones (fetch paired decoder & tokenizer from same repo).",
+                primary_url: NLLB_FILES[0].primary_url,
+                fallback_urls: NLLB_FILES[0].fallback_urls,
+                files: NLLB_FILES,
+                notes: "Direct 6-pair translation (lv<->en<->ru) for older phones.",
             },
             ModelSpec {
                 id: "silero-vad-v6",
@@ -172,8 +324,9 @@ impl ModelRegistry {
                 quantization: "ONNX FP32",
                 license: "MIT",
                 ungated: true,
-                primary_url: "https://github.com/snakers4/silero-vad/raw/master/src/silero_vad/data/silero_vad.onnx",
-                fallback_urls: &[],
+                primary_url: SILERO_VAD_FILES[0].primary_url,
+                fallback_urls: SILERO_VAD_FILES[0].fallback_urls,
+                files: SILERO_VAD_FILES,
                 notes: "Silence / dead-air detection & voice-paced teleprompter trigger.",
             },
             ModelSpec {
@@ -186,8 +339,9 @@ impl ModelRegistry {
                 quantization: "Native",
                 license: "MIT/Apache-2.0",
                 ungated: true,
-                primary_url: "https://github.com/Rikorose/DeepFilterNet/releases/latest",
-                fallback_urls: &[],
+                primary_url: DEEPFILTER_FILES[0].primary_url,
+                fallback_urls: DEEPFILTER_FILES[0].fallback_urls,
+                files: DEEPFILTER_FILES,
                 notes: "Rust-native offline voice isolation & background noise removal.",
             },
             ModelSpec {
@@ -200,8 +354,9 @@ impl ModelRegistry {
                 quantization: "TFLite FP16",
                 license: "Apache-2.0",
                 ungated: true,
-                primary_url: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task",
-                fallback_urls: &[],
+                primary_url: MEDIAPIPE_FACE_FILES[0].primary_url,
+                fallback_urls: MEDIAPIPE_FACE_FILES[0].fallback_urls,
+                files: MEDIAPIPE_FACE_FILES,
                 notes: "Auto-zoom eye framing & Tier-1 GPU shader gaze correction.",
             },
             ModelSpec {
@@ -214,8 +369,9 @@ impl ModelRegistry {
                 quantization: "ONNX FP16",
                 license: "Apache-2.0",
                 ungated: true,
-                primary_url: "https://huggingface.co/onnx-community/modnet-webnn/resolve/main/onnx/model_fp16.onnx",
-                fallback_urls: &[],
+                primary_url: MODNET_FILES[0].primary_url,
+                fallback_urls: MODNET_FILES[0].fallback_urls,
+                files: MODNET_FILES,
                 notes: "Speaker foreground matte for Android/Win/Linux (Apple Vision on Apple).",
             },
         ]
@@ -351,6 +507,7 @@ mod tests {
                 "model {} primary_url must be https://",
                 m.id
             );
+            assert!(!m.files.is_empty(), "model {} must list >= 1 file", m.id);
             for fb in m.fallback_urls {
                 assert!(
                     fb.starts_with("https://"),
@@ -358,7 +515,37 @@ mod tests {
                     m.id
                 );
             }
+            for f in m.files {
+                assert!(
+                    f.primary_url.starts_with("https://"),
+                    "file {} in {} must be https://",
+                    f.filename,
+                    m.id
+                );
+                for fb in f.fallback_urls {
+                    assert!(
+                        fb.starts_with("https://"),
+                        "fallback for {} in {} must be https://",
+                        f.filename,
+                        m.id
+                    );
+                }
+            }
         }
+        assert_eq!(
+            ModelRegistry::find("gigaam-v3-e2e-rnnt")
+                .unwrap()
+                .files
+                .len(),
+            4
+        );
+        assert_eq!(
+            ModelRegistry::find("nllb-200-distilled-600m-int8")
+                .unwrap()
+                .files
+                .len(),
+            3
+        );
     }
 
     #[test]

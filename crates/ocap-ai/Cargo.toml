@@ -15,4 +15,7 @@ native-llama = []
 ocap-schema = { path = "../ocap-schema" }
 ocap-timeline = { path = "../ocap-timeline" }
 serde.workspace = true
+serde_json.workspace = true
 thiserror.workspace = true
+ureq.workspace = true
+sha2.workspace = true

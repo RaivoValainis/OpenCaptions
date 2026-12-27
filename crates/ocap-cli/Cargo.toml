@@ -11,6 +11,7 @@ path = "src/main.rs"
 
 [dependencies]
 ocap-schema = { path = "../ocap-schema" }
+ocap-timeline = { path = "../ocap-timeline" }
 ocap-ai = { path = "../ocap-ai" }
 ocap-mcp = { path = "../ocap-mcp" }
 clap.workspace = true

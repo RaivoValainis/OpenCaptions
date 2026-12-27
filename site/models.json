@@ -59,7 +59,29 @@
       "fallback_urls": [
         "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-transducer-giga-am-v3-russian-2025-12-16/resolve/main/encoder.int8.onnx"
       ],
-      "runtime_notes": "Set feature_dim = 64 in sherpa-onnx; fetch paired decoder.onnx, joiner.onnx, tokens.txt."
+      "files": [
+        {
+          "filename": "encoder.int8.onnx",
+          "primary_url": "https://huggingface.co/Alexxerm/gigaam-v3-e2e-rnnt-sherpa-onnx/resolve/main/encoder.int8.onnx",
+          "fallback_urls": ["https://huggingface.co/csukuangfj/sherpa-onnx-nemo-transducer-giga-am-v3-russian-2025-12-16/resolve/main/encoder.int8.onnx"]
+        },
+        {
+          "filename": "decoder.onnx",
+          "primary_url": "https://huggingface.co/Alexxerm/gigaam-v3-e2e-rnnt-sherpa-onnx/resolve/main/decoder.onnx",
+          "fallback_urls": ["https://huggingface.co/csukuangfj/sherpa-onnx-nemo-transducer-giga-am-v3-russian-2025-12-16/resolve/main/decoder.onnx"]
+        },
+        {
+          "filename": "joiner.onnx",
+          "primary_url": "https://huggingface.co/Alexxerm/gigaam-v3-e2e-rnnt-sherpa-onnx/resolve/main/joiner.onnx",
+          "fallback_urls": ["https://huggingface.co/csukuangfj/sherpa-onnx-nemo-transducer-giga-am-v3-russian-2025-12-16/resolve/main/joiner.onnx"]
+        },
+        {
+          "filename": "tokens.txt",
+          "primary_url": "https://huggingface.co/Alexxerm/gigaam-v3-e2e-rnnt-sherpa-onnx/resolve/main/tokens.txt",
+          "fallback_urls": ["https://huggingface.co/csukuangfj/sherpa-onnx-nemo-transducer-giga-am-v3-russian-2025-12-16/resolve/main/tokens.txt"]
+        }
+      ],
+      "runtime_notes": "Set feature_dim = 64 in sherpa-onnx."
     },
     {
       "id": "whisper-large-v3-turbo",
@@ -102,7 +124,24 @@
       "license": "CC-BY-NC-4.0",
       "ungated": true,
       "primary_url": "https://huggingface.co/Xenova/nllb-200-distilled-600M/resolve/main/onnx/encoder_model_quantized.onnx",
-      "fallback_urls": []
+      "fallback_urls": [],
+      "files": [
+        {
+          "filename": "encoder_model_quantized.onnx",
+          "primary_url": "https://huggingface.co/Xenova/nllb-200-distilled-600M/resolve/main/onnx/encoder_model_quantized.onnx",
+          "fallback_urls": []
+        },
+        {
+          "filename": "decoder_model_quantized.onnx",
+          "primary_url": "https://huggingface.co/Xenova/nllb-200-distilled-600M/resolve/main/onnx/decoder_model_quantized.onnx",
+          "fallback_urls": []
+        },
+        {
+          "filename": "tokenizer.json",
+          "primary_url": "https://huggingface.co/Xenova/nllb-200-distilled-600M/resolve/main/tokenizer.json",
+          "fallback_urls": []
+        }
+      ]
     },
     {
       "id": "silero-vad-v6",

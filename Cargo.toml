@@ -23,3 +23,5 @@ thiserror = "2"
 anyhow = "1"
 uuid = { version = "1", features = ["v4", "serde"] }
 clap = { version = "4", features = ["derive"] }
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+sha2 = "0.10"

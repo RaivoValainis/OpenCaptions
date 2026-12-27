@@ -3,8 +3,9 @@
 
 #![cfg(not(any(target_os = "ios", target_os = "android")))]
 
-use ocap_ai::ModelRegistry;
-use ocap_schema::{export_srt, CaptionTemplate, Language, Project};
+use ocap_ai::downloader::ModelStore;
+use ocap_ai::{realign_translated_words, ModelRegistry};
+use ocap_schema::{export_srt, CaptionTemplate, Language, Project, WordToken};
 use ocap_timeline::{detect_fillers, TimelineAction, TimelineEngine};
 use serde_json::{json, Value};
 use std::io::{self, BufRead, Write};
@@ -17,8 +18,28 @@ pub fn list_tools() -> Value {
         "tools": [
             {
                 "name": "ocap_list_models",
-                "description": "List all on-device LV/EN/RU ASR, translation, and Captions Magic models.",
+                "description": "List all on-device ungated LV/EN/RU ASR, translation, and Captions Magic models.",
                 "inputSchema": { "type": "object", "properties": {} }
+            },
+            {
+                "name": "ocap_model_status",
+                "description": "Check local installation status and disk usage for every model pack.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": { "store_dir": { "type": "string" } }
+                }
+            },
+            {
+                "name": "ocap_realign_translation",
+                "description": "Re-align translated subtitle text proportionally onto source word timestamps.",
+                "inputSchema": {
+                    "type": "object",
+                    "required": ["source_words", "translated_text"],
+                    "properties": {
+                        "source_words": { "type": "array" },
+                        "translated_text": { "type": "string" }
+                    }
+                }
             },
             {
                 "name": "ocap_list_templates",
@@ -104,7 +125,6 @@ pub fn handle_request(req: &Value) -> Option<Value> {
     let method = req.get("method").and_then(Value::as_str).unwrap_or("");
     let params = req.get("params").cloned().unwrap_or_else(|| json!({}));
 
-    // Notifications have no id and expect no reply.
     let id = id?;
 
     let resp = match method {
@@ -140,6 +160,29 @@ fn call_tool(name: &str, args: &Value) -> Result<Value, String> {
     match name {
         "ocap_list_models" => {
             serde_json::to_value(ModelRegistry::catalog()).map_err(|e| e.to_string())
+        }
+        "ocap_model_status" => {
+            let root = args
+                .get("store_dir")
+                .and_then(Value::as_str)
+                .map(std::path::PathBuf::from)
+                .unwrap_or_else(ModelStore::default_root);
+            let store = ModelStore::new(root);
+            serde_json::to_value(store.status_all()).map_err(|e| e.to_string())
+        }
+        "ocap_realign_translation" => {
+            let source_words: Vec<WordToken> = serde_json::from_value(
+                args.get("source_words")
+                    .cloned()
+                    .ok_or_else(|| "missing 'source_words'".to_string())?,
+            )
+            .map_err(|e| e.to_string())?;
+            let translated_text = args
+                .get("translated_text")
+                .and_then(Value::as_str)
+                .ok_or_else(|| "missing 'translated_text'".to_string())?;
+            serde_json::to_value(realign_translated_words(&source_words, translated_text))
+                .map_err(|e| e.to_string())
         }
         "ocap_list_templates" => {
             let dir = args
@@ -263,7 +306,7 @@ mod tests {
         }))
         .unwrap();
         let arr = tools["result"]["tools"].as_array().unwrap();
-        assert_eq!(arr.len(), 6);
+        assert_eq!(arr.len(), 8);
     }
 
     #[test]
@@ -291,6 +334,44 @@ mod tests {
         let proj_txt = created["result"]["content"][0]["text"].as_str().unwrap();
         assert!(proj_txt.contains("Agent LV Reel"));
         assert!(proj_txt.contains("whisper-large-v3-lv-late-cv19"));
+    }
+
+    #[test]
+    fn mcp_model_status_and_realign_translation() {
+        let status = handle_request(&json!({
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "tools/call",
+            "params": {
+                "name": "ocap_model_status",
+                "arguments": { "store_dir": std::env::temp_dir().display().to_string() }
+            }
+        }))
+        .unwrap();
+        assert!(status["result"]["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("silero-vad-v6"));
+
+        let aligned = handle_request(&json!({
+            "jsonrpc": "2.0",
+            "id": 6,
+            "method": "tools/call",
+            "params": {
+                "name": "ocap_realign_translation",
+                "arguments": {
+                    "source_words": [
+                        { "id": "w1", "text": "Sveiki", "start_ms": 0, "end_ms": 600, "confidence": 1.0, "deleted": false, "is_filler": false, "emphasis": false }
+                    ],
+                    "translated_text": "Hello there"
+                }
+            }
+        }))
+        .unwrap();
+        assert!(aligned["result"]["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Hello"));
     }
 
     #[test]

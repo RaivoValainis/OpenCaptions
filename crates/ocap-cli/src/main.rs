@@ -1,7 +1,10 @@
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
-use ocap_ai::ModelRegistry;
+use ocap_ai::audio::{extract_audio_16k_mono, read_wav_16k_mono_f32, EnergyVad, SAMPLE_RATE_HZ};
+use ocap_ai::downloader::{download_model, DownloadConfig, ModelStore};
+use ocap_ai::{ModelRegistry, VadEngine};
 use ocap_schema::{export_srt, CaptionTemplate, Language, Project};
+use ocap_timeline::trim_silences;
 use std::fs;
 use std::path::PathBuf;
 
@@ -18,10 +21,15 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Commands {
-    /// Inspect on-device LV/EN/RU AI models
+    /// Inspect, download, and manage ungated on-device LV/EN/RU AI models
     Models {
         #[command(subcommand)]
         action: ModelsAction,
+    },
+    /// Audio extraction & offline VAD silence trimming
+    Audio {
+        #[command(subcommand)]
+        action: AudioAction,
     },
     /// Validate viral subtitle templates
     Templates {
@@ -40,6 +48,36 @@ enum Commands {
 #[derive(Subcommand)]
 enum ModelsAction {
     List,
+    Status {
+        #[arg(long)]
+        dir: Option<PathBuf>,
+    },
+    Download {
+        model_id: String,
+        #[arg(long)]
+        dir: Option<PathBuf>,
+    },
+    Remove {
+        model_id: String,
+        #[arg(long)]
+        dir: Option<PathBuf>,
+    },
+}
+
+#[derive(Subcommand)]
+enum AudioAction {
+    Extract {
+        media: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+    },
+    TrimSilences {
+        wav: PathBuf,
+        #[arg(long, default_value_t = 450)]
+        min_pause_ms: u64,
+        #[arg(long, default_value_t = 80)]
+        padding_ms: u64,
+    },
 }
 
 #[derive(Subcommand)]
@@ -73,29 +111,100 @@ fn parse_lang(code: &str) -> Result<Language> {
     }
 }
 
+fn resolve_store(dir: Option<PathBuf>) -> ModelStore {
+    ModelStore::new(dir.unwrap_or_else(ModelStore::default_root))
+}
+
 fn main() -> Result<()> {
     let cli = Cli::parse();
 
     match cli.command {
-        Commands::Models {
-            action: ModelsAction::List,
-        } => {
-            println!(
-                "{:<34} {:<14} {:<13} {:>7}  LANGS",
-                "MODEL ID", "KIND", "RUNTIME", "SIZE"
-            );
-            println!("{}", "-".repeat(92));
-            for m in ModelRegistry::catalog() {
+        Commands::Models { action } => match action {
+            ModelsAction::List => {
                 println!(
-                    "{:<34} {:<14?} {:<13?} {:>5}MB  {}",
-                    m.id,
-                    m.kind,
-                    m.runtime,
-                    m.size_mb,
-                    m.languages.join(",")
+                    "{:<34} {:<14} {:<13} {:>7}  LANGS",
+                    "MODEL ID", "KIND", "RUNTIME", "SIZE"
                 );
+                println!("{}", "-".repeat(92));
+                for m in ModelRegistry::catalog() {
+                    println!(
+                        "{:<34} {:<14?} {:<13?} {:>5}MB  {}",
+                        m.id,
+                        m.kind,
+                        m.runtime,
+                        m.size_mb,
+                        m.languages.join(",")
+                    );
+                }
             }
-        }
+            ModelsAction::Status { dir } => {
+                let store = resolve_store(dir);
+                println!("Store: {}", store.root().display());
+                println!("{:<34} {:<11} {:>10}  FILES", "MODEL ID", "STATUS", "BYTES");
+                println!("{}", "-".repeat(72));
+                for st in store.status_all() {
+                    let state = if st.installed { "installed" } else { "missing" };
+                    println!(
+                        "{:<34} {:<11} {:>10}  {}/{}",
+                        st.id, state, st.bytes_on_disk, st.installed_files, st.file_count
+                    );
+                }
+            }
+            ModelsAction::Download { model_id, dir } => {
+                let spec = ModelRegistry::find(&model_id)
+                    .with_context(|| format!("unknown model id: {model_id}"))?;
+                let store = resolve_store(dir);
+                println!(
+                    "Downloading {} -> {}",
+                    spec.id,
+                    store.model_dir(spec.id).display()
+                );
+                let mut last_pct = 101u64;
+                let report = download_model(&store, &spec, &DownloadConfig::default(), |p| {
+                    if let Some(total) = p.total_bytes.filter(|&t| t > 0) {
+                        let pct = (p.downloaded_bytes * 100) / total;
+                        if pct != last_pct && (pct % 20 == 0 || pct == 100) {
+                            last_pct = pct;
+                            eprintln!(
+                                "  {} {pct}% ({}/{total} bytes)",
+                                p.filename, p.downloaded_bytes
+                            );
+                        }
+                    }
+                })?;
+                for f in &report.files {
+                    println!(
+                        "OK  {} ({} bytes) sha256={} src={}",
+                        f.filename, f.bytes, f.sha256, f.source_url
+                    );
+                }
+            }
+            ModelsAction::Remove { model_id, dir } => {
+                let store = resolve_store(dir);
+                if store.remove_model(&model_id)? {
+                    println!("Removed {model_id}");
+                } else {
+                    println!("Model {model_id} was not installed");
+                }
+            }
+        },
+        Commands::Audio { action } => match action {
+            AudioAction::Extract { media, out } => {
+                extract_audio_16k_mono(&media, &out)?;
+                println!("Extracted 16kHz mono WAV -> {}", out.display());
+            }
+            AudioAction::TrimSilences {
+                wav,
+                min_pause_ms,
+                padding_ms,
+            } => {
+                let pcm = read_wav_16k_mono_f32(&wav)?;
+                let total_ms = (pcm.len() as u64 * 1000) / SAMPLE_RATE_HZ as u64;
+                let speech = EnergyVad::default().detect_speech(&pcm)?;
+                let kept = trim_silences(&speech, min_pause_ms, padding_ms, total_ms);
+                println!("{}", serde_json::to_string_pretty(&kept)?);
+            }
+        },
         Commands::Templates {
             action: TemplatesAction::Validate { dir },
         } => {
