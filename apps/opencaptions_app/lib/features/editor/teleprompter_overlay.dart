@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../state/editor_controller.dart';
+import 'studio_tokens.dart';
 
 class TeleprompterOverlay extends ConsumerWidget {
   const TeleprompterOverlay({super.key});
@@ -14,15 +15,15 @@ class TeleprompterOverlay extends ConsumerWidget {
     final scriptText = state.activeWords.map((w) => w.text).join(' ');
 
     return Positioned(
-      top: 12,
-      left: 12,
-      right: 12,
+      top: 10,
+      left: 10,
+      right: 10,
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: const Color(0xE612100E),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0x66E85D04)),
+          color: const Color(0xEC101013),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: StudioColors.accent.withValues(alpha: 0.55)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -30,40 +31,50 @@ class TeleprompterOverlay extends ConsumerWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.videocam_outlined, size: 16, color: Color(0xFFE85D04)),
+                const Icon(
+                  Icons.videocam_outlined,
+                  size: 14,
+                  color: StudioColors.accent,
+                ),
                 const SizedBox(width: 6),
                 const Text(
                   'Teleprompter',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: StudioColors.textPrimary,
+                  ),
                 ),
                 const Spacer(),
-                IconButton(
+                StudioIconButton(
+                  icon: state.teleprompterPlaying
+                      ? Icons.pause_rounded
+                      : Icons.play_arrow_rounded,
                   tooltip: state.teleprompterPlaying ? 'Pause' : 'Scroll',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => ctrl.setTeleprompterPlaying(!state.teleprompterPlaying),
-                  icon: Icon(
-                    state.teleprompterPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                    size: 18,
-                  ),
+                  onPressed: () =>
+                      ctrl.setTeleprompterPlaying(!state.teleprompterPlaying),
+                  boxSize: 24,
+                  size: 15,
                 ),
-                IconButton(
+                StudioIconButton(
+                  icon: Icons.flip_rounded,
                   tooltip: 'Mirror',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => ctrl.setTeleprompterMirrored(!state.teleprompterMirrored),
-                  icon: Icon(
-                    Icons.flip_rounded,
-                    size: 18,
-                    color: state.teleprompterMirrored ? const Color(0xFFE85D04) : null,
-                  ),
+                  active: state.teleprompterMirrored,
+                  onPressed: () =>
+                      ctrl.setTeleprompterMirrored(!state.teleprompterMirrored),
+                  boxSize: 24,
+                  size: 14,
                 ),
-                IconButton(
+                StudioIconButton(
+                  icon: Icons.close_rounded,
                   tooltip: 'Close teleprompter',
-                  visualDensity: VisualDensity.compact,
                   onPressed: ctrl.toggleTeleprompter,
-                  icon: const Icon(Icons.close_rounded, size: 18),
+                  boxSize: 24,
+                  size: 14,
                 ),
               ],
             ),
+            const SizedBox(height: 4),
             Transform(
               alignment: Alignment.center,
               transform: Matrix4.diagonal3Values(
@@ -76,21 +87,25 @@ class TeleprompterOverlay extends ConsumerWidget {
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontSize: 15,
+                  fontSize: 13,
                   height: 1.4,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFFF3EFEA),
+                  fontWeight: FontWeight.w500,
+                  color: StudioColors.textPrimary,
                 ),
               ),
             ),
+            const SizedBox(height: 4),
             Row(
               children: [
                 Text(
                   '${state.teleprompterWpm.round()} WPM',
-                  style: const TextStyle(fontSize: 11, color: Color(0xFFB0A69B)),
+                  style: studioMonoStyle(
+                    fontSize: 10,
+                    color: StudioColors.textSecondary,
+                  ),
                 ),
                 Expanded(
-                  child: Slider(
+                  child: StudioSlider(
                     value: state.teleprompterWpm,
                     min: 80,
                     max: 240,

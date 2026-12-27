@@ -49,8 +49,17 @@ jobs:
 
           for path in ["site/altstore-source.json", "site/models.json"]:
               with open(path, encoding="utf-8") as f:
-                  json.load(f)
+                  data = json.load(f)
               print(f"JSON OK: {path}")
+              if path.endswith("altstore-source.json"):
+                  assert data.get("iconURL", "").startswith("https://"), "root iconURL missing"
+                  app = data["apps"][0]
+                  assert app.get("iconURL", "").startswith("https://"), "apps[0].iconURL missing"
+                  assert app.get("bundleIdentifier") == "io.github.raivovalainis.opencaptionsApp", "bundleIdentifier mismatch"
+                  ver = app["versions"][0]
+                  assert ver.get("downloadURL", "").startswith("https://"), "downloadURL missing"
+                  assert isinstance(ver.get("size"), int) and ver["size"] > 0, "invalid ipa size"
+                  print(f"AltStore schema OK: {app['bundleIdentifier']} ({ver['size']} bytes)")
           EOF
 
   flutter:

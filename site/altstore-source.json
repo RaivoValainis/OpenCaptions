@@ -2,22 +2,28 @@
   "name": "OpenCaptions Official Source",
   "identifier": "io.github.raivovalainis.opencaptions",
   "subtitle": "100% on-device AI video editor (LV / EN / RU)",
+  "description": "Free, MIT-licensed, 100% on-device AI video editor with specialist Latvian, English, and Russian speech recognition, local translation, and viral kinetic captions. No subscriptions, no watermarks, no API keys.",
+  "iconURL": "https://raivovalainis.github.io/OpenCaptions/icon.png",
+  "tintColor": "E85D04",
   "website": "https://raivovalainis.github.io/OpenCaptions/",
   "sourceURL": "https://raivovalainis.github.io/OpenCaptions/altstore-source.json",
   "apps": [
     {
       "name": "OpenCaptions",
-      "bundleIdentifier": "io.github.raivovalainis.opencaptions.app",
+      "bundleIdentifier": "io.github.raivovalainis.opencaptionsApp",
       "developerName": "RaivoValainis",
       "subtitle": "On-device viral captions & transcript-first video editor",
       "localizedDescription": "Free, open-source (MIT), 100% on-device AI video editor for iOS, iPadOS, macOS, Android, Windows, and Linux. Features specialist Latvian (AiLab CV19), English (Parakeet TDT), and Russian (GigaAM v3) speech recognition, local translation, and viral subtitle templates. No subscriptions, no watermarks, no HF API keys, no cloud uploads.",
+      "iconURL": "https://raivovalainis.github.io/OpenCaptions/icon.png",
       "tintColor": "E85D04",
       "category": "photo-video",
       "versions": [
         {
           "version": "0.1.0",
+          "buildVersion": "1",
+          "minOSVersion": "15.0",
           "date": "2026-12-27",
-          "localizedDescription": "Initial Milestone 1 scaffold release.",
+          "localizedDescription": "Initial v0.1.0 release with Pro NLE studio UI, transcript-first ripple editing, 5 viral templates, and Rust FFI engine.",
           "downloadURL": "https://github.com/RaivoValainis/OpenCaptions/releases/download/v0.1.0/OpenCaptions-ios-unsigned.ipa",
           "size": 6970994
         }

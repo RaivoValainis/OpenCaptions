@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'features/editor/editor_shell.dart';
+import 'features/editor/studio_tokens.dart';
 
 void main() {
   runApp(const ProviderScope(child: OpenCaptionsApp()));
@@ -11,24 +12,17 @@ class OpenCaptionsApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Warm film-grading studio palette (Impeccable + Taste Skill aligned).
-    const canvas = Color(0xFF12100E);
-    const surface = Color(0xFF1B1815);
-    const surfaceRaised = Color(0xFF231F1B);
-    const ink = Color(0xFFF3EFEA);
-    const muted = Color(0xFFB0A69B);
-    const accent = Color(0xFFE85D04);
-
-    final scheme = const ColorScheme.dark(
-      primary: accent,
-      onPrimary: Color(0xFF160900),
-      secondary: Color(0xFFFFD166),
-      onSecondary: Color(0xFF1B1400),
-      surface: surface,
-      onSurface: ink,
-      onSurfaceVariant: muted,
-      surfaceContainerHighest: surfaceRaised,
-      outline: Color(0x28F3EFEA),
+    const scheme = ColorScheme.dark(
+      primary: StudioColors.accent,
+      onPrimary: Color(0xFFFFFFFF),
+      secondary: StudioColors.textPrimary,
+      onSecondary: StudioColors.well,
+      surface: StudioColors.panel,
+      onSurface: StudioColors.textPrimary,
+      onSurfaceVariant: StudioColors.textSecondary,
+      surfaceContainerHighest: StudioColors.control,
+      outline: StudioColors.border,
+      outlineVariant: StudioColors.border,
     );
 
     return MaterialApp(
@@ -36,21 +30,30 @@ class OpenCaptionsApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
+        brightness: Brightness.dark,
         colorScheme: scheme,
-        scaffoldBackgroundColor: canvas,
-        cardColor: surface,
-        dividerColor: const Color(0x1FF3EFEA),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFF161310),
-          foregroundColor: ink,
-          elevation: 0,
-          scrolledUnderElevation: 0,
+        scaffoldBackgroundColor: StudioColors.well,
+        cardColor: StudioColors.panel,
+        dividerColor: StudioColors.border,
+        dividerTheme: const DividerThemeData(
+          color: StudioColors.border,
+          thickness: 1,
+          space: 1,
         ),
-        navigationBarTheme: NavigationBarThemeData(
-          backgroundColor: const Color(0xFF161310),
-          indicatorColor: accent.withValues(alpha: 0.22),
-          labelTextStyle: WidgetStateProperty.all(
-            const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+        tooltipTheme: TooltipThemeData(
+          waitDuration: const Duration(milliseconds: 350),
+          decoration: BoxDecoration(
+            color: StudioColors.controlHover,
+            borderRadius: BorderRadius.circular(5),
+            border: Border.all(color: StudioColors.borderStrong),
+          ),
+          textStyle: const TextStyle(fontSize: 11, color: StudioColors.textPrimary),
+        ),
+        dialogTheme: DialogThemeData(
+          backgroundColor: StudioColors.panel,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+            side: const BorderSide(color: StudioColors.borderStrong),
           ),
         ),
       ),
