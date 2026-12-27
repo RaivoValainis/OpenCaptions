@@ -1,0 +1,54 @@
+# Rust
+/target/
+**/*.rs.bk
+Cargo.lock
+
+# Flutter / Dart
+apps/opencaptions_app/.dart_tool/
+apps/opencaptions_app/.packages
+apps/opencaptions_app/build/
+apps/opencaptions_app/.flutter-plugins
+apps/opencaptions_app/.flutter-plugins-dependencies
+apps/opencaptions_app/ios/Pods/
+apps/opencaptions_app/macos/Pods/
+apps/opencaptions_app/android/.gradle/
+apps/opencaptions_app/android/local.properties
+
+# Node / Cloudflare Wrangler
+node_modules/
+web-portal/node_modules/
+web-portal/.wrangler/
+web-portal/dist/
+web-portal/.dev.vars
+
+# On-device AI model weights (downloaded on demand from R2)
+*.gguf
+*.bin
+*.onnx
+*.mlmodelc/
+*.tflite
+*.task
+models/
+
+# Local media & scratch
+*.mp4
+*.mov
+*.mkv
+*.wav
+*.m4a
+*.flac
+*.ipa
+*.apk
+*.aab
+*.dmg
+*.msi
+*.AppImage
+*.deb
+!web-portal/public/*.json
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

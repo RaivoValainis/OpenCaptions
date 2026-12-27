@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "id": "karaoke-pill",
+  "name": "Karaoke Pill",
+  "description": "Rounded high-contrast highlight pill tracking the spoken word with smooth spring motion.",
+  "font_family": "Rubik",
+  "font_weight": 800,
+  "font_size_ratio": 0.052,
+  "uppercase": false,
+  "max_words_per_line": 4,
+  "max_lines": 2,
+  "position": { "x": 0.5, "y": 0.74, "anchor": "center" },
+  "z_layer": "foreground",
+  "colors": {
+    "base": "#FFFFFF",
+    "active_word": "#0F172A",
+    "active_bg": "#38BDF8",
+    "stroke": "#000000",
+    "stroke_width_ratio": 0.04,
+    "shadow": "#00000080"
+  },
+  "animation": {
+    "type": "karaoke_pill",
+    "duration_ms": 120,
+    "easing": "spring",
+    "active_scale": 1.06
+  },
+  "emoji_triggers": {},
+  "bilingual": {
+    "enabled": false,
+    "secondary_scale": 0.75,
+    "secondary_color": "#CBD5E1",
+    "gap_ratio": 0.18
+  }
+}

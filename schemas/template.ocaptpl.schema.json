@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opencaptions.org/schemas/template.ocaptpl.schema.json",
+  "title": "OpenCaptions Viral Subtitle Template",
+  "description": "Declarative, Tscaps-inspired viral caption template specification with full Latvian and Cyrillic glyph support.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "id",
+    "name",
+    "description",
+    "font_family",
+    "font_weight",
+    "font_size_ratio",
+    "uppercase",
+    "max_words_per_line",
+    "max_lines",
+    "position",
+    "z_layer",
+    "colors",
+    "animation",
+    "emoji_triggers",
+    "bilingual"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0.0" },
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "font_family": { "type": "string", "minLength": 1 },
+    "font_weight": { "type": "integer", "minimum": 100, "maximum": 900 },
+    "font_size_ratio": { "type": "number", "exclusiveMinimum": 0, "maximum": 0.25 },
+    "uppercase": { "type": "boolean" },
+    "max_words_per_line": { "type": "integer", "minimum": 1, "maximum": 12 },
+    "max_lines": { "type": "integer", "minimum": 1, "maximum": 4 },
+    "position": {
+      "type": "object",
+      "required": ["x", "y", "anchor"],
+      "properties": {
+        "x": { "type": "number", "minimum": 0, "maximum": 1 },
+        "y": { "type": "number", "minimum": 0, "maximum": 1 },
+        "anchor": { "type": "string", "enum": ["top_center", "center", "bottom_center"] }
+      }
+    },
+    "z_layer": { "type": "string", "enum": ["foreground", "behind_subject"] },
+    "colors": {
+      "type": "object",
+      "required": ["base", "active_word", "active_bg", "stroke", "stroke_width_ratio", "shadow"],
+      "properties": {
+        "base": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$" },
+        "active_word": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$" },
+        "active_bg": { "type": ["string", "null"], "pattern": "^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$" },
+        "stroke": { "type": ["string", "null"], "pattern": "^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$" },
+        "stroke_width_ratio": { "type": "number", "minimum": 0, "maximum": 0.3 },
+        "shadow": { "type": ["string", "null"], "pattern": "^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$" }
+      }
+    },
+    "animation": {
+      "type": "object",
+      "required": ["type", "duration_ms", "easing", "active_scale"],
+      "properties": {
+        "type": { "type": "string", "enum": ["pop", "karaoke_pill", "karaoke_fill", "fade", "bounce"] },
+        "duration_ms": { "type": "integer", "minimum": 0, "maximum": 2000 },
+        "easing": { "type": "string", "enum": ["linear", "ease_out_cubic", "ease_out_back", "spring"] },
+        "active_scale": { "type": "number", "minimum": 0.5, "maximum": 2.0 }
+      }
+    },
+    "emoji_triggers": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "bilingual": {
+      "type": "object",
+      "required": ["enabled", "secondary_scale", "secondary_color", "gap_ratio"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "secondary_scale": { "type": "number", "exclusiveMinimum": 0.2, "maximum": 1.2 },
+        "secondary_color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$" },
+        "gap_ratio": { "type": "number", "minimum": 0, "maximum": 1.0 }
+      }
+    }
+  }
+}

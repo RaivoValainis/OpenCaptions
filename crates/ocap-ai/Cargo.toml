@@ -1,0 +1,18 @@
+[package]
+name = "ocap-ai"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = []
+native-whisper = []
+native-onnx = []
+native-llama = []
+
+[dependencies]
+ocap-schema = { path = "../ocap-schema" }
+ocap-timeline = { path = "../ocap-timeline" }
+serde.workspace = true
+thiserror.workspace = true

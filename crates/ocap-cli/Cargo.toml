@@ -1,0 +1,18 @@
+[package]
+name = "ocap-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "ocap"
+path = "src/main.rs"
+
+[dependencies]
+ocap-schema = { path = "../ocap-schema" }
+ocap-ai = { path = "../ocap-ai" }
+ocap-mcp = { path = "../ocap-mcp" }
+clap.workspace = true
+anyhow.workspace = true
+serde_json.workspace = true

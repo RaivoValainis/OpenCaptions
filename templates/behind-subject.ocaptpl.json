@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "id": "behind-subject",
+  "name": "Behind Subject",
+  "description": "Large display typography layered behind the segmented speaker cutout using Apple Vision or MODNet ONNX.",
+  "font_family": "Unbounded",
+  "font_weight": 900,
+  "font_size_ratio": 0.095,
+  "uppercase": true,
+  "max_words_per_line": 2,
+  "max_lines": 1,
+  "position": { "x": 0.5, "y": 0.36, "anchor": "center" },
+  "z_layer": "behind_subject",
+  "colors": {
+    "base": "#FFFFFFEE",
+    "active_word": "#FF4D6D",
+    "active_bg": null,
+    "stroke": null,
+    "stroke_width_ratio": 0.0,
+    "shadow": "#00000066"
+  },
+  "animation": {
+    "type": "bounce",
+    "duration_ms": 220,
+    "easing": "ease_out_back",
+    "active_scale": 1.12
+  },
+  "emoji_triggers": {},
+  "bilingual": {
+    "enabled": false,
+    "secondary_scale": 0.65,
+    "secondary_color": "#E2E8F0",
+    "gap_ratio": 0.12
+  }
+}

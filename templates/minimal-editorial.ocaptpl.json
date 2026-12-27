@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "id": "minimal-editorial",
+  "name": "Minimal Editorial",
+  "description": "Clean, subtle Inter typography designed for documentary, tech, and founder storytelling.",
+  "font_family": "Inter",
+  "font_weight": 600,
+  "font_size_ratio": 0.038,
+  "uppercase": false,
+  "max_words_per_line": 6,
+  "max_lines": 2,
+  "position": { "x": 0.5, "y": 0.84, "anchor": "bottom_center" },
+  "z_layer": "foreground",
+  "colors": {
+    "base": "#F8FAFC",
+    "active_word": "#A7F3D0",
+    "active_bg": null,
+    "stroke": null,
+    "stroke_width_ratio": 0.0,
+    "shadow": "#000000CC"
+  },
+  "animation": {
+    "type": "fade",
+    "duration_ms": 180,
+    "easing": "ease_out_cubic",
+    "active_scale": 1.0
+  },
+  "emoji_triggers": {},
+  "bilingual": {
+    "enabled": false,
+    "secondary_scale": 0.78,
+    "secondary_color": "#94A3B8",
+    "gap_ratio": 0.14
+  }
+}

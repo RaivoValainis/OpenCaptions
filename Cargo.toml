@@ -1,0 +1,25 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/ocap-schema",
+    "crates/ocap-timeline",
+    "crates/ocap-ai",
+    "crates/ocap-render",
+    "crates/ocap-ffi",
+    "crates/ocap-mcp",
+    "crates/ocap-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/RaivoValainis/OpenCaptions"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+anyhow = "1"
+uuid = { version = "1", features = ["v4", "serde"] }
+clap = { version = "4", features = ["derive"] }

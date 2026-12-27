@@ -1,0 +1,116 @@
+name: Release (6 Platforms)
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release -p ocap-cli -p ocap-ffi
+      - name: Package Windows artifacts
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item target/release/ocap.exe dist/ocap-windows-x64.exe
+          Copy-Item target/release/ocap_ffi.dll dist/ocap_ffi-windows-x64.dll
+      - uses: actions/upload-artifact@v4
+        with:
+          name: opencaptions-windows
+          path: dist/*
+
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release -p ocap-cli -p ocap-ffi
+      - run: |
+          mkdir -p dist
+          cp target/release/ocap dist/ocap-linux-x64
+          cp target/release/libocap_ffi.so dist/libocap_ffi-linux-x64.so
+      - uses: actions/upload-artifact@v4
+        with:
+          name: opencaptions-linux
+          path: dist/*
+
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+      - uses: Swatinem/rust-cache@v2
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+      - name: Build Android Rust FFI libraries (no CLI/MCP)
+        run: |
+          cargo ndk -t arm64-v8a -t armeabi-v7a -o dist/jniLibs build --release -p ocap-ffi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: opencaptions-android-ffi
+          path: dist/jniLibs/**
+
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      - run: |
+          cargo build --release --target aarch64-apple-darwin -p ocap-cli -p ocap-ffi
+          cargo build --release --target x86_64-apple-darwin -p ocap-cli -p ocap-ffi
+          mkdir -p dist
+          lipo -create target/aarch64-apple-darwin/release/ocap target/x86_64-apple-darwin/release/ocap -output dist/ocap-macos-universal
+          lipo -create target/aarch64-apple-darwin/release/libocap_ffi.dylib target/x86_64-apple-darwin/release/libocap_ffi.dylib -output dist/libocap_ffi-macos-universal.dylib
+      - uses: actions/upload-artifact@v4
+        with:
+          name: opencaptions-macos
+          path: dist/*
+
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - uses: Swatinem/rust-cache@v2
+      - name: Build iOS/iPadOS Rust staticlib (no CLI/MCP)
+        run: |
+          cargo build --release --target aarch64-apple-ios -p ocap-ffi
+          mkdir -p dist
+          cp target/aarch64-apple-ios/release/libocap_ffi.a dist/libocap_ffi-ios-arm64.a
+      - name: Note on Flutter IPA packaging
+        run: |
+          echo "Once Flutter iOS runner is generated (flutter create --platforms=ios), uncomment flutter build ios --no-codesign and zip Payload/Runner.app into OpenCaptions-unsigned.ipa for SideStore/AltStore/Sideloadly."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: opencaptions-ios-ffi
+          path: dist/*
+
+  publish-release:
+    needs: [build-windows, build-linux, build-android, build-macos, build-ios]
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: release-assets/**/*

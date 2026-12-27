@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  rust:
+    name: Rust fmt, clippy & test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace
+      - run: cargo run -p ocap-cli -- templates validate templates
+
+  schemas:
+    name: Validate JSON Schemas & manifests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install jsonschema
+      - run: |
+          python - <<'EOF'
+          import glob, json
+          from jsonschema import Draft202012Validator
+
+          with open("schemas/template.ocaptpl.schema.json", encoding="utf-8") as f:
+              tpl_schema = json.load(f)
+          Draft202012Validator.check_schema(tpl_schema)
+          validator = Draft202012Validator(tpl_schema)
+          for path in sorted(glob.glob("templates/*.json")):
+              with open(path, encoding="utf-8") as f:
+                  validator.validate(json.load(f))
+              print(f"Schema OK: {path}")
+
+          with open("schemas/project.ocap.schema.json", encoding="utf-8") as f:
+              Draft202012Validator.check_schema(json.load(f))
+
+          for path in ["site/altstore-source.json", "site/models.json"]:
+              with open(path, encoding="utf-8") as f:
+                  json.load(f)
+              print(f"JSON OK: {path}")
+          EOF
+
+  flutter:
+    name: Flutter analyze & test (when platform runners exist)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Check Flutter app
+        working-directory: apps/opencaptions_app
+        run: |
+          flutter pub get
+          flutter analyze

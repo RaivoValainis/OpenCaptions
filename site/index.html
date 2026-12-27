@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OpenCaptions — On-device AI video editor for Mobile &amp; Desktop</title>
+  <meta name="description" content="Free, MIT-licensed, 100% on-device transcript-first video editor for iOS, iPadOS, macOS, Android, Windows, and Linux. Specialist Latvian, English, and Russian ASR with no API keys or subscriptions." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@600;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #12100e;
+      --surface: #1b1815;
+      --surface-raised: #231f1b;
+      --line: rgba(243, 239, 234, 0.12);
+      --line-strong: rgba(243, 239, 234, 0.24);
+      --ink: #f3efea;
+      --muted: #b0a69b;
+      --accent: #e85d04;
+      --accent-ink: #160900;
+      --ok: #84cc16;
+      --radius: 12px;
+      --font-display: "Unbounded", system-ui, sans-serif;
+      --font-body: "Manrope", system-ui, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    ::selection { background: var(--accent); color: var(--accent-ink); }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: var(--ink);
+      text-underline-offset: 4px;
+      text-decoration-color: var(--line-strong);
+      transition: color 160ms ease, text-decoration-color 160ms ease;
+    }
+    a:hover { color: var(--accent); text-decoration-color: var(--accent); }
+    a:focus-visible, button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .wrap {
+      width: min(1140px, 100% - 40px);
+      margin-inline: auto;
+    }
+
+    header.nav {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(18, 16, 14, 0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      min-height: 64px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: -0.02em;
+      text-decoration: none;
+    }
+    .brand svg { width: 22px; height: 22px; flex-shrink: 0; }
+    nav.links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 15px;
+      font-weight: 500;
+    }
+    nav.links a { text-decoration: none; color: var(--muted); }
+    nav.links a:hover { color: var(--ink); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 20px;
+      border-radius: 999px;
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 15px;
+      text-decoration: none;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease, border-color 160ms ease;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+    .btn-primary:hover {
+      background: #ff6b0d;
+      color: var(--accent-ink);
+    }
+    .btn-ghost {
+      background: transparent;
+      border-color: var(--line-strong);
+      color: var(--ink);
+    }
+    .btn-ghost:hover {
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+
+    /* Hero */
+    .hero {
+      padding: clamp(56px, 8vw, 108px) 0 clamp(48px, 6vw, 84px);
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: clamp(32px, 5vw, 64px);
+      align-items: center;
+    }
+    .hero h1 {
+      font-family: var(--font-display);
+      font-size: clamp(2.1rem, 4.8vw, 4.1rem);
+      font-weight: 800;
+      line-height: 1.04;
+      letter-spacing: -0.03em;
+      margin: 0 0 22px;
+      text-wrap: balance;
+    }
+    .hero p.lead {
+      font-size: clamp(1.05rem, 1.4vw, 1.2rem);
+      color: var(--muted);
+      max-width: 52ch;
+      margin: 0 0 30px;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+    .hero-note {
+      margin-top: 20px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    /* Interactive transcript preview specimen */
+    .specimen {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .specimen-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--line);
+      gap: 12px;
+    }
+    .lang-switch {
+      display: inline-flex;
+      background: var(--bg);
+      padding: 3px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+    }
+    .lang-switch button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 13px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .lang-switch button[aria-pressed="true"] {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+    .specimen-model {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .specimen-stage {
+      aspect-ratio: 16 / 11;
+      background: linear-gradient(155deg, #27221d 0%, #15120f 60%, #1e1712 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      position: relative;
+    }
+    .caption-line {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(1.3rem, 2.2vw, 1.9rem);
+      line-height: 1.25;
+      text-align: center;
+      letter-spacing: -0.02em;
+    }
+    .caption-line .active {
+      display: inline-block;
+      color: var(--accent-ink);
+      background: var(--accent);
+      padding: 2px 10px;
+      border-radius: 8px;
+      transform: scale(1.06);
+      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .specimen-transcript {
+      padding: 16px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .word-chip {
+      font-family: var(--font-body);
+      font-size: 14px;
+      font-weight: 600;
+      background: var(--surface-raised);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .word-chip.deleted {
+      color: var(--muted);
+      text-decoration: line-through;
+      opacity: 0.55;
+      background: transparent;
+    }
+    .specimen-hint {
+      padding: 0 16px 14px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Sections */
+    section.block {
+      border-top: 1px solid var(--line);
+      padding: clamp(56px, 7vw, 88px) 0;
+    }
+    section.block h2 {
+      font-family: var(--font-display);
+      font-size: clamp(1.55rem, 3vw, 2.35rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin: 0 0 14px;
+      text-wrap: balance;
+    }
+    section.block .sub {
+      color: var(--muted);
+      max-width: 66ch;
+      margin: 0 0 36px;
+    }
+
+    /* Download list (asymmetric rows, no card trio) */
+    .download-rows {
+      border-top: 1px solid var(--line);
+    }
+    .dl-row {
+      display: grid;
+      grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr) auto;
+      gap: 20px;
+      align-items: center;
+      padding: 22px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .dl-os {
+      font-weight: 800;
+      font-size: 1.1rem;
+      letter-spacing: -0.01em;
+    }
+    .dl-detail {
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    /* Model ledger */
+    .table-wrap { overflow-x: auto; }
+    table.ledger {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 15px;
+    }
+    table.ledger th {
+      text-align: left;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 12px 14px 12px 0;
+      border-bottom: 1px solid var(--line-strong);
+      white-space: nowrap;
+    }
+    table.ledger td {
+      padding: 14px 14px 14px 0;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+    .num {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .mono {
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+
+    /* Feature split */
+    .workflow-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 32px 48px;
+    }
+    .workflow-item h3 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin: 0 0 8px;
+    }
+    .workflow-item p {
+      margin: 0;
+      color: var(--muted);
+      max-width: 58ch;
+    }
+
+    /* Developer band */
+    .code-strip {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      line-height: 1.7;
+      overflow-x: auto;
+      color: var(--ink);
+    }
+
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 36px 0 48px;
+      color: var(--muted);
+      font-size: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; }
+      .dl-row { grid-template-columns: 1fr; gap: 10px; align-items: start; }
+      .workflow-grid { grid-template-columns: 1fr; }
+      nav.links a.hide-sm { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="#top">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="3"></rect>
+          <path d="M7 14h4M13 14h4M7 10h10" stroke="#e85d04"></path>
+        </svg>
+        <span>OpenCaptions</span>
+      </a>
+      <nav class="links" aria-label="Primary">
+        <a href="#downloads">Downloads</a>
+        <a href="#models" class="hide-sm">Models</a>
+        <a href="#workflow" class="hide-sm">Workflow</a>
+        <a href="https://github.com/RaivoValainis/OpenCaptions">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top" class="wrap">
+    <section class="hero">
+      <div>
+        <h1>Edit talking-head video like text. All on device.</h1>
+        <p class="lead">
+          OpenCaptions is a free, MIT-licensed video editor for iOS, iPadOS, macOS, Android, Windows, and Linux—built with specialist local models for Latvian, English, and Russian. No subscriptions, no watermarks, no API keys.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#downloads">Get OpenCaptions</a>
+          <a class="btn btn-ghost" href="https://github.com/RaivoValainis/OpenCaptions">View source on GitHub</a>
+        </div>
+        <p class="hero-note">
+          Native Mobile &amp; Desktop only. A browser runtime was evaluated and dropped to avoid mobile RAM and export limits.
+        </p>
+      </div>
+
+      <div class="specimen" aria-label="Interactive transcript-first editing preview">
+        <div class="specimen-top">
+          <div class="lang-switch" role="group" aria-label="Preview language">
+            <button type="button" data-lang="lv" aria-pressed="true">LV</button>
+            <button type="button" data-lang="en" aria-pressed="false">EN</button>
+            <button type="button" data-lang="ru" aria-pressed="false">RU</button>
+          </div>
+          <span class="specimen-model" id="model-label">whisper-large-v3-lv-late-cv19</span>
+        </div>
+        <div class="specimen-stage">
+          <div class="caption-line" id="caption-stage"></div>
+        </div>
+        <div class="specimen-transcript" id="transcript-chips"></div>
+        <div class="specimen-hint">Sample preview — click any word below to simulate a ripple cut.</div>
+      </div>
+    </section>
+
+    <section class="block" id="downloads">
+      <h2>Downloads &amp; install paths</h2>
+      <p class="sub">
+        All six platforms compile automatically via GitHub Actions from <a href="https://github.com/RaivoValainis/OpenCaptions">RaivoValainis/OpenCaptions</a>. Choose the path that matches your device.
+      </p>
+      <div class="download-rows">
+        <div class="dl-row">
+          <div class="dl-os">iOS &amp; iPadOS</div>
+          <div class="dl-detail">
+            Add our official source URL inside <strong>SideStore</strong> or <strong>AltStore</strong> for free sideloading and Wi-Fi refresh—or download the unsigned <code>.ipa</code> for Sideloadly or LiveContainer.
+          </div>
+          <a class="btn btn-primary" href="./altstore-source.json">AltStore / SideStore JSON</a>
+        </div>
+        <div class="dl-row">
+          <div class="dl-os">Android</div>
+          <div class="dl-detail">
+            Install the direct <code>.apk</code> from GitHub Releases, or track the repo with <strong>Obtainium</strong> for automatic updates without a store account.
+          </div>
+          <a class="btn btn-ghost" href="https://github.com/RaivoValainis/OpenCaptions/releases">Android Releases</a>
+        </div>
+        <div class="dl-row">
+          <div class="dl-os">macOS · Windows · Linux</div>
+          <div class="dl-detail">
+            Native desktop editor plus the headless <code>ocap</code> CLI and local stdio MCP server for AI coding agents.
+          </div>
+          <a class="btn btn-ghost" href="https://github.com/RaivoValainis/OpenCaptions/releases">Desktop Releases</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="models">
+      <h2>Specialist on-device models, zero keys</h2>
+      <p class="sub">
+        Models download directly from ungated Hugging Face, GitHub Releases, and Google Storage endpoints—no token, no acceptance wall, no cloud storage billing. Full machine-readable catalog in <a href="./models.json">models.json</a>.
+      </p>
+      <div class="table-wrap">
+        <table class="ledger">
+          <thead>
+            <tr>
+              <th>Language / Task</th>
+              <th>Model</th>
+              <th>Runtime</th>
+              <th>Size</th>
+              <th>License</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Latvian (LV) ASR</td>
+              <td>Whisper Large v3 LV (AiLab CV19)<br /><span class="mono" style="color:var(--muted)">3.2–4.8% clean WER</span></td>
+              <td class="mono">whisper.cpp</td>
+              <td class="num">850 MB</td>
+              <td>Apache-2.0</td>
+            </tr>
+            <tr>
+              <td>English (EN) ASR</td>
+              <td>NVIDIA Parakeet TDT 0.6B v2</td>
+              <td class="mono">sherpa-onnx</td>
+              <td class="num">480 MB</td>
+              <td>CC-BY-4.0</td>
+            </tr>
+            <tr>
+              <td>Russian (RU) ASR</td>
+              <td>SberDevices GigaAM v3 E2E RNN-T</td>
+              <td class="mono">sherpa-onnx</td>
+              <td class="num">230 MB</td>
+              <td>MIT</td>
+            </tr>
+            <tr>
+              <td>Code-switching</td>
+              <td>Whisper Large v3 Turbo</td>
+              <td class="mono">whisper.cpp</td>
+              <td class="num">550 MB</td>
+              <td>MIT</td>
+            </tr>
+            <tr>
+              <td>Translation (≥ 6 GB RAM)</td>
+              <td>TranslateGemma 4B (ungated GGUF)</td>
+              <td class="mono">llama.cpp</td>
+              <td class="num">2,450 MB</td>
+              <td>Gemma Terms</td>
+            </tr>
+            <tr>
+              <td>Translation fallback</td>
+              <td>Distilled NLLB-200 600M INT8</td>
+              <td class="mono">onnxruntime</td>
+              <td class="num">420 MB</td>
+              <td>CC-BY-NC-4.0</td>
+            </tr>
+            <tr>
+              <td>Silence, denoise, framing</td>
+              <td>Silero VAD v6 · DeepFilterNet v3 · MediaPipe · MODNet</td>
+              <td class="mono">native / onnx</td>
+              <td class="num">39 MB</td>
+              <td>MIT / Apache-2.0</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="block" id="workflow">
+      <h2>Built for speed without locking you out</h2>
+      <p class="sub">
+        Automate the repetitive ninety percent with transcript cuts and local models, then drop into the multi-track timeline whenever a frame needs manual control.
+      </p>
+      <div class="workflow-grid">
+        <div class="workflow-item">
+          <h3>Transcript-first ripple cuts</h3>
+          <p>Tap or select words in Latvian, English, or Russian to cut the matching audio and video frames non-destructively, with 20 ms micro-crossfades and full undo/redo.</p>
+        </div>
+        <div class="workflow-item">
+          <h3>Declarative viral templates</h3>
+          <p>Hormozi Pop, Karaoke Pill, Minimal Editorial, Behind Subject, and Bilingual Dual ship as readable JSON files with full Latvian diacritic and Cyrillic glyph support.</p>
+        </div>
+        <div class="workflow-item">
+          <h3>Local Captions Magic</h3>
+          <p>Silero VAD silence trimming, per-language filler detection, Rust-native DeepFilterNet voice isolation, face-anchored auto-zoom, subject cutout, and two-tier eye contact correction.</p>
+        </div>
+        <div class="workflow-item">
+          <h3>Portable across every screen</h3>
+          <p>Every project is a single <code>.ocap.json</code> file. Start a cut on desktop with your keyboard or an AI agent, then finish it on iPhone, iPad, or Android.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="developers">
+      <h2>Developer &amp; AI-agent ready on Desktop</h2>
+      <p class="sub">
+        The desktop crates include a headless CLI and a stdio JSON-RPC 2.0 MCP server so AI coding agents can create projects, trim fillers, validate templates, and export SRTs. Mobile builds exclude CLI/MCP cleanly.
+      </p>
+      <pre class="code-strip"><code>cargo test --workspace
+cargo run -p ocap-cli -- models list
+cargo run -p ocap-cli -- templates validate templates
+cargo run -p ocap-cli -- mcp</code></pre>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <span>OpenCaptions · MIT License · Clean-room open source</span>
+    <span>
+      <a href="https://github.com/RaivoValainis/OpenCaptions">GitHub</a> ·
+      <a href="./altstore-source.json">altstore-source.json</a> ·
+      <a href="./models.json">models.json</a>
+    </span>
+  </footer>
+
+  <script>
+    const SAMPLES = {
+      lv: {
+        model: "whisper-large-v3-lv-late-cv19",
+        words: ["Sveiki,", "šodien", "ēē", "montējam", "ātri", "un", "lokāli!"],
+        deleted: new Set([2])
+      },
+      en: {
+        model: "parakeet-tdt-0.6b-v2",
+        words: ["Cut", "every", "um", "video", "like", "plain", "text."],
+        deleted: new Set([2])
+      },
+      ru: {
+        model: "gigaam-v3-e2e-rnnt",
+        words: ["Монтируйте", "видео", "ээ", "как", "текст", "на", "устройстве."],
+        deleted: new Set([2])
+      }
+    };
+
+    let currentLang = "lv";
+    const stageEl = document.getElementById("caption-stage");
+    const chipsEl = document.getElementById("transcript-chips");
+    const modelEl = document.getElementById("model-label");
+
+    function renderSpecimen() {
+      const sample = SAMPLES[currentLang];
+      modelEl.textContent = sample.model;
+
+      const active = sample.words.filter((_, i) => !sample.deleted.has(i)).slice(0, 3);
+      stageEl.innerHTML = "";
+      if (active.length === 0) {
+        stageEl.textContent = "—";
+      } else {
+        active.forEach((word, idx) => {
+          const span = document.createElement("span");
+          span.textContent = currentLang === "lv" ? word.toUpperCase() : word.toUpperCase();
+          if (idx === Math.min(1, active.length - 1)) span.className = "active";
+          stageEl.appendChild(span);
+          if (idx + 1 < active.length) stageEl.appendChild(document.createTextNode(" "));
+        });
+      }
+
+      chipsEl.innerHTML = "";
+      sample.words.forEach((word, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = sample.deleted.has(idx) ? "word-chip deleted" : "word-chip";
+        btn.textContent = word;
+        btn.setAttribute("aria-pressed", String(sample.deleted.has(idx)));
+        btn.addEventListener("click", () => {
+          if (sample.deleted.has(idx)) sample.deleted.delete(idx);
+          else sample.deleted.add(idx);
+          renderSpecimen();
+        });
+        chipsEl.appendChild(btn);
+      });
+    }
+
+    document.querySelectorAll(".lang-switch button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentLang = btn.dataset.lang;
+        document.querySelectorAll(".lang-switch button").forEach((b) => {
+          b.setAttribute("aria-pressed", String(b === btn));
+        });
+        renderSpecimen();
+      });
+    });
+
+    renderSpecimen();
+  </script>
+</body>
+</html>

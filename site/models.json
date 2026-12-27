@@ -1,0 +1,160 @@
+{
+  "schema_version": "1.0.0",
+  "updated_at": "2026-12-27",
+  "hosting": "direct_ungated_hf_and_github_releases",
+  "hf_token_required": false,
+  "models": [
+    {
+      "id": "whisper-large-v3-lv-late-cv19",
+      "display_name": "Whisper Large v3 Latvian (AiLab LATE CV19)",
+      "kind": "asr",
+      "runtime": "whisper_cpp",
+      "languages": ["lv"],
+      "size_mb": 850,
+      "quantization": "GGML Q4_K",
+      "license": "Apache-2.0",
+      "ungated": true,
+      "primary_url": "https://huggingface.co/AiLab-IMCS-UL/whisper-large-v3-lv-late-cv19/resolve/main/ggml-model-q4_k.bin",
+      "fallback_urls": [
+        "https://huggingface.co/AiLab-IMCS-UL/whisper-large-v3-lv-late-cv19/resolve/main/ggml-model-q5_0.bin"
+      ]
+    },
+    {
+      "id": "parakeet-tdt-0.6b-v2",
+      "display_name": "NVIDIA Parakeet TDT 0.6B v2 (English)",
+      "kind": "asr",
+      "runtime": "sherpa_onnx",
+      "languages": ["en"],
+      "size_mb": 480,
+      "quantization": "ONNX INT8",
+      "license": "CC-BY-4.0",
+      "ungated": true,
+      "primary_url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2",
+      "fallback_urls": []
+    },
+    {
+      "id": "parakeet-tdt-0.6b-v3",
+      "display_name": "NVIDIA Parakeet TDT 0.6B v3 (EN / 25 EU)",
+      "kind": "asr",
+      "runtime": "sherpa_onnx",
+      "languages": ["en", "eu"],
+      "size_mb": 520,
+      "quantization": "ONNX INT8",
+      "license": "CC-BY-4.0",
+      "ungated": true,
+      "primary_url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2",
+      "fallback_urls": []
+    },
+    {
+      "id": "gigaam-v3-e2e-rnnt",
+      "display_name": "SberDevices GigaAM v3 E2E RNN-T (Russian)",
+      "kind": "asr",
+      "runtime": "sherpa_onnx",
+      "languages": ["ru"],
+      "size_mb": 230,
+      "quantization": "ONNX INT8",
+      "license": "MIT",
+      "ungated": true,
+      "primary_url": "https://huggingface.co/Alexxerm/gigaam-v3-e2e-rnnt-sherpa-onnx/resolve/main/encoder.int8.onnx",
+      "fallback_urls": [
+        "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-transducer-giga-am-v3-russian-2025-12-16/resolve/main/encoder.int8.onnx"
+      ],
+      "runtime_notes": "Set feature_dim = 64 in sherpa-onnx; fetch paired decoder.onnx, joiner.onnx, tokens.txt."
+    },
+    {
+      "id": "whisper-large-v3-turbo",
+      "display_name": "Whisper Large v3 Turbo (Code-Switching)",
+      "kind": "asr",
+      "runtime": "whisper_cpp",
+      "languages": ["lv", "en", "ru", "auto"],
+      "size_mb": 550,
+      "quantization": "GGML Q5_0",
+      "license": "MIT",
+      "ungated": true,
+      "primary_url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin",
+      "fallback_urls": [
+        "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin"
+      ]
+    },
+    {
+      "id": "translategemma-4b-q4km",
+      "display_name": "TranslateGemma 4B (Primary LV/EN/RU)",
+      "kind": "translation",
+      "runtime": "llama_cpp",
+      "languages": ["lv", "en", "ru"],
+      "size_mb": 2450,
+      "quantization": "GGUF Q4_K_M",
+      "license": "Gemma Terms",
+      "ungated": true,
+      "primary_url": "https://huggingface.co/mradermacher/translategemma-4b-it-GGUF/resolve/main/translategemma-4b-it.Q4_K_M.gguf",
+      "fallback_urls": [
+        "https://huggingface.co/hlevring/translategemma-4b-it-GGUF/resolve/main/translategemma-4b-it-Q5_K_M-q8emb.gguf"
+      ]
+    },
+    {
+      "id": "nllb-200-distilled-600m-int8",
+      "display_name": "Distilled NLLB-200 600M (Low-RAM Fallback)",
+      "kind": "translation",
+      "runtime": "onnx_runtime",
+      "languages": ["lv", "en", "ru"],
+      "size_mb": 420,
+      "quantization": "ONNX INT8",
+      "license": "CC-BY-NC-4.0",
+      "ungated": true,
+      "primary_url": "https://huggingface.co/Xenova/nllb-200-distilled-600M/resolve/main/onnx/encoder_model_quantized.onnx",
+      "fallback_urls": []
+    },
+    {
+      "id": "silero-vad-v6",
+      "display_name": "Silero VAD v6",
+      "kind": "vad",
+      "runtime": "onnx_runtime",
+      "languages": ["all"],
+      "size_mb": 2,
+      "quantization": "ONNX FP32",
+      "license": "MIT",
+      "ungated": true,
+      "primary_url": "https://github.com/snakers4/silero-vad/raw/master/src/silero_vad/data/silero_vad.onnx",
+      "fallback_urls": []
+    },
+    {
+      "id": "deepfilternet-v3",
+      "display_name": "DeepFilterNet v3",
+      "kind": "denoise",
+      "runtime": "rust_native",
+      "languages": ["all"],
+      "size_mb": 8,
+      "quantization": "Native",
+      "license": "MIT/Apache-2.0",
+      "ungated": true,
+      "primary_url": "https://github.com/Rikorose/DeepFilterNet/releases/latest",
+      "fallback_urls": []
+    },
+    {
+      "id": "mediapipe-face-landmarker",
+      "display_name": "MediaPipe Face Landmarker (468 + Iris)",
+      "kind": "face_landmarker",
+      "runtime": "media_pipe",
+      "languages": ["all"],
+      "size_mb": 4,
+      "quantization": "TFLite FP16",
+      "license": "Apache-2.0",
+      "ungated": true,
+      "primary_url": "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task",
+      "fallback_urls": []
+    },
+    {
+      "id": "modnet-cutout",
+      "display_name": "MODNet Speaker Cutout",
+      "kind": "subject_cutout",
+      "runtime": "onnx_runtime",
+      "languages": ["all"],
+      "size_mb": 25,
+      "quantization": "ONNX FP16",
+      "license": "Apache-2.0",
+      "ungated": true,
+      "primary_url": "https://huggingface.co/onnx-community/modnet-webnn/resolve/main/onnx/model_fp16.onnx",
+      "fallback_urls": []
+    }
+  ]
+}

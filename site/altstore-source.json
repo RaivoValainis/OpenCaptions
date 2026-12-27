@@ -1,0 +1,36 @@
+{
+  "name": "OpenCaptions Official Source",
+  "identifier": "io.github.raivovalainis.opencaptions",
+  "subtitle": "100% on-device AI video editor (LV / EN / RU)",
+  "website": "https://raivovalainis.github.io/OpenCaptions/",
+  "sourceURL": "https://raivovalainis.github.io/OpenCaptions/altstore-source.json",
+  "apps": [
+    {
+      "name": "OpenCaptions",
+      "bundleIdentifier": "io.github.raivovalainis.opencaptions.app",
+      "developerName": "RaivoValainis",
+      "subtitle": "On-device viral captions & transcript-first video editor",
+      "localizedDescription": "Free, open-source (MIT), 100% on-device AI video editor for iOS, iPadOS, macOS, Android, Windows, and Linux. Features specialist Latvian (AiLab CV19), English (Parakeet TDT), and Russian (GigaAM v3) speech recognition, local translation, and viral subtitle templates. No subscriptions, no watermarks, no HF API keys, no cloud uploads.",
+      "tintColor": "E85D04",
+      "category": "photo-video",
+      "versions": [
+        {
+          "version": "0.1.0",
+          "date": "2026-12-27",
+          "localizedDescription": "Initial Milestone 1 scaffold release.",
+          "downloadURL": "https://github.com/RaivoValainis/OpenCaptions/releases/download/v0.1.0/OpenCaptions-unsigned.ipa",
+          "size": 0
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSCameraUsageDescription": "Record talking-head videos with the built-in teleprompter.",
+          "NSMicrophoneUsageDescription": "Record audio for on-device transcription and captions.",
+          "NSPhotoLibraryUsageDescription": "Import and save edited videos locally."
+        }
+      }
+    }
+  ],
+  "news": []
+}

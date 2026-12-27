@@ -1,0 +1,11 @@
+[package]
+name = "ocap-timeline"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+ocap-schema = { path = "../ocap-schema" }
+serde.workspace = true
+thiserror.workspace = true

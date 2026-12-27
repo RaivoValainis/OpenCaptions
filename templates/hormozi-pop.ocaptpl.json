@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0.0",
+  "id": "hormozi-pop",
+  "name": "Hormozi Pop",
+  "description": "High-impact bold uppercase captions with active word pop-scale and thick outline. Full Latvian diacritics and Cyrillic support.",
+  "font_family": "Montserrat",
+  "font_weight": 900,
+  "font_size_ratio": 0.062,
+  "uppercase": true,
+  "max_words_per_line": 3,
+  "max_lines": 2,
+  "position": { "x": 0.5, "y": 0.68, "anchor": "center" },
+  "z_layer": "foreground",
+  "colors": {
+    "base": "#FFFFFF",
+    "active_word": "#FFE600",
+    "active_bg": null,
+    "stroke": "#000000",
+    "stroke_width_ratio": 0.09,
+    "shadow": "#000000B0"
+  },
+  "animation": {
+    "type": "pop",
+    "duration_ms": 140,
+    "easing": "ease_out_back",
+    "active_scale": 1.18
+  },
+  "emoji_triggers": {
+    "nauda": "💰",
+    "money": "💰",
+    "деньги": "💰",
+    "ātri": "⚡",
+    "fast": "⚡",
+    "быстро": "⚡",
+    "uguns": "🔥",
+    "fire": "🔥",
+    "огонь": "🔥"
+  },
+  "bilingual": {
+    "enabled": false,
+    "secondary_scale": 0.72,
+    "secondary_color": "#E5E7EB",
+    "gap_ratio": 0.16
+  }
+}
