@@ -73,7 +73,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
@@ -149,6 +149,8 @@ jobs:
         with:
           channel: stable
       - name: Build iOS/iPadOS Rust staticlib (no CLI/MCP)
+        env:
+          IPHONEOS_DEPLOYMENT_TARGET: "15.0"
         run: |
           cargo build --release --target aarch64-apple-ios -p ocap-ffi
           mkdir -p dist
